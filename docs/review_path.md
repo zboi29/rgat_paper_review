@@ -1,38 +1,41 @@
-# Review Path (5–10 minutes)
+# A short review path
 
-This page is a short, practical path for editors and reviewers to verify the
-formal claims without needing deep Lean expertise.
+## Follow the bridge theorem across editions
 
-## 1) Confirm statement coverage (1–2 minutes)
+1. Read Appendix A.1 of the [article](tex/rgat_paper.tex) with
+   [SI S2–S4](tex/si_rgat_paper.tex). Compare the exponential coordinates
+   with the angle used in the squared distance.
+2. Open the [first head proof](../RgatPaperProofs/Attention/Logits.lean).
+   Search for `logits_approx`, `logits_expansion` and
+   `bridge_theorem_head`. The factor four in the expansion is consistent
+   with an order-two estimate even where the printed leading coefficient
+   differs.
+3. Compare [factorMismatch and noQuarticRepair](../revision2/RGAT/Theory/Foundations/Bridge/Counterexamples.lean)
+   with [correctedExpansion and exactBridge](../revision2/RGAT/Theory/Foundations/Bridge.lean).
+   The witness rules out absorbing the coefficient error into a fourth-order
+   remainder. The exact identity keeps the full defect.
+4. Find `thm:bridge` in the [v2 index](../revision2/RGAT.lean).
+   Each `#check` prints a declaration type. Follow the imports to inspect
+   its proof. Use the [edition comparison](../revision2/README.md) to
+   repeat the exercise for stack propagation and ordered products.
 
-Open `docs/si_lean_guide.md` and scan the SI statement table to confirm that
-S1–S14 are mapped to Lean files.
+## Build the selected project
 
-## 2) Check the core statements (2–3 minutes)
+With [Elan](https://lean-lang.org/install/) installed, start at the repository
+root. Each command builds only its indicated edition.
 
-Spot‑check a few anchor statements and note their file/line locations:
+~~~sh
+# Revised article and SI
+(cd revision2 && lake exe cache get && lake build)
 
-- **S1 (Sign invariance)**: `RgatPaperProofs/Geometry/Basic.lean:39`
-- **S2 (Small‑angle expansion)**: `RgatPaperProofs/Geometry/SmallAngle.lean:177` (statement) and `:182` (proof)
-- **S4 (Bridge Theorem, head)**: `RgatPaperProofs/Attention/Logits.lean:74` (statement block)
-- **S4 (Bridge Theorem, stack clause)**: `RgatPaperProofs/Gradients/Statements.lean:110` (statement) and `RgatPaperProofs/Gradients/Proofs.lean:113` (proof)
-- **S13 (Depth accumulation)**: `RgatPaperProofs/Gradients/Statements.lean:87` (statement) and `RgatPaperProofs/Gradients/Proofs.lean:673` (proof)
-- **S14 (Corollary)**: `RgatPaperProofs/Gradients/Statements.lean:131` (statement) and `RgatPaperProofs/Gradients/Proofs.lean:731` (proof)
+# First edition
+lake exe cache get && lake build
+~~~
 
-## 3) Run the formal checker (2–3 minutes)
+The cache commands retrieve precompiled dependencies. A fresh installation
+may need substantial disk space for each Lean and mathlib version. Run one
+build at a time. For a separate replay of v2, follow the
+[checker instructions](../revision2/README.md#check-a-claim).
 
-From repo root:
-
-```bash
-lake update
-lake exe cache get
-lake build
-```
-
-If `lake build` succeeds, the Lean kernel has verified all statements.
-
-## 4) Cross‑reference SI equations (optional)
-
-Open `docs/tex/si_rgat_paper.tex` and confirm that the Lean statements match the
-exact theorem/lemma formulations (constants and hypotheses explicit).
-
+For other claims, use the [SI statement map](si_lean_guide.md) and
+[reviewer’s guide](../REVIEWERS.md).

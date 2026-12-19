@@ -1,148 +1,49 @@
-# Reviewer's Guide
+# Reviewer’s guide
 
-Welcome to the code repository for **"Riemannian Geometric-Algebra Transformers"**. This document is intended for editors, peer reviewers, and researchers who wish to verify the scientific claims, mathematical proofs, and experimental results presented in the paper.
+[Standard Attention as a Small-Angle Limit of Rotation-Based Transformers](docs/tex/rgat_paper.tex)
+introduces the Riemannian Geometric Algebra Transformer (RGAT) through a
+mathematical question. Under which conditions does a geometric law of
+attention yield a standard dot-product row? The evidence consists of
+derivations, formal proofs, symbolic calculations and illustrative numerical
+experiments. The experiments concern the operator and its scaling. They
+do not measure a trained model’s quality.
 
-## 1. Repository & Paper Mapping
+## Choose a claim and its edition
 
-The codebase is structured to mirror the paper's organization. The following table maps key sections of the paper to their corresponding code implementation and verification artifacts.
-
-| Paper Section | Topic | Formal Verification (Lean 4) | Symbolic Validation (Python) |
-| :--- | :--- | :--- | :--- |
-| **Sec 2.1** | Spin(3) Attention | `RgatPaperProofs/Geometry/Basic.lean` | `validation/symbolic/validation_s1_sign_invariance.py` |
-| **Sec 2.2** | The Bridge Theorem (Head) | `RgatPaperProofs/Attention/Logits.lean` | `validation/symbolic/validation_s4_bridge_theorem.py` |
-| **Sec 3.1** | Stability / Softmax | `RgatPaperProofs/Attention/Softmax.lean` | `validation/symbolic/validation_s3_softmax_stability.py` |
-| **Sec 3.2** | Truncation & Bounds | `RgatPaperProofs/Gradients/Proofs.lean` | `validation/symbolic/validation_s7_s8_truncation.py` |
-| **Sec 3.3** | Curvature Accumulation | `RgatPaperProofs/Gradients/Statements.lean`, `RgatPaperProofs/Gradients/Proofs.lean` | `validation/symbolic/validation_s12_bch_accumulation.py` |
-| **Supp S1** | Sign Invariance | `RgatPaperProofs/Geometry/Basic.lean` | `validation/symbolic/validation_s1_sign_invariance.py` |
-| **Supp S2** | Small Angle Approx | `RgatPaperProofs/Geometry/SmallAngle.lean` | `validation/symbolic/validation_s2_small_angle.py` |
-| **Supp S10** | Geodesic Gradient | `RgatPaperProofs/Gradients/Statements.lean`, `RgatPaperProofs/Gradients/Proofs.lean` | `validation/symbolic/validation_s10_geodesic_gradient.py` |
-| **Supp S13** | Depth Accumulation | `RgatPaperProofs/Gradients/Statements.lean`, `RgatPaperProofs/Gradients/Proofs.lean` | `validation/symbolic/validation_s13_depth_curvature.py` |
-| **Supp S14** | Rotor‑flow Approx. | `RgatPaperProofs/Gradients/Statements.lean`, `RgatPaperProofs/Gradients/Proofs.lean` | `validation/symbolic/validation_s14_rotor_flow_approx.py` |
-
-### SI Statement Index (Lean)
-
-| SI Statement | Lean file(s) | Notes |
+| Material | Manuscript | Lean project |
 | --- | --- | --- |
-| S1 | `RgatPaperProofs/Geometry/Basic.lean:39` | `sign_invariance` lemma. |
-| S2 | `RgatPaperProofs/Geometry/SmallAngle.lean:177` (statement), `:182` (proof) | Small‑angle expansion with explicit ε0. |
-| S3 | `RgatPaperProofs/Gradients/Statements.lean:155` (statement), `RgatPaperProofs/Gradients/Proofs.lean:32` (proof) | Softmax stability. |
-| S4 (head) | `RgatPaperProofs/Attention/Logits.lean:74` (statement block) | Head‑level Bridge Theorem. |
-| S4 (stack) | `RgatPaperProofs/Gradients/Statements.lean:110` (statement), `RgatPaperProofs/Gradients/Proofs.lean:113` (proof) | Explicit product constant; assumes Lip ≥ 1. |
-| S5–S8 | `RgatPaperProofs/Gradients/Proofs.lean:257`, `:285`, `:274`, `:307` | Theorem S5, Corollary S6, Lemma S7, Corollary S8. |
-| S9 | `RgatPaperProofs/Transformers/Statements.lean:33` (statement), `RgatPaperProofs/Gradients/Proofs.lean:364` (proof) | Gauge equivariance. |
-| S10–S12 | `RgatPaperProofs/Gradients/Statements.lean:60`, `:71` and `RgatPaperProofs/Gradients/Proofs.lean:448`, `:500` | Gradient/BCH machinery. |
-| S13 | `RgatPaperProofs/Gradients/Statements.lean:87` (statement), `RgatPaperProofs/Gradients/Proofs.lean:673` (proof) | Depth accumulation remainder bound. |
-| S14 | `RgatPaperProofs/Gradients/Statements.lean:131` (statement), `RgatPaperProofs/Gradients/Proofs.lean:731` (proof) | Stack‑level corollary. |
+| Revised article and SI, release v0.2.0 | [Main](docs/tex/rgat_paper.tex) · [SI](docs/tex/si_rgat_paper.tex) | [Claim index](revision2/RGAT.lean) · [Comparison](revision2/README.md) |
+| First edition, historical proof release v0.1.2 | [Main](docs/tex/old_revisions/rgat/2026-02-06/rgat_v1.tex) · [SI](docs/tex/old_revisions/si_rgat/2026-02-06/si_rgat_v1.tex) | [Root project](RgatPaperProofs.lean) · [SI mapping](docs/si_lean_guide.md) |
 
-## 2. Reproducing Figures
+Read the main proof sketch with its SI derivation. Compare the hypotheses,
+conclusion and order of quantifiers with the declarations in the relevant
+project. A successful build checks the formal statements. Matching those
+statements to the argument in print requires a separate comparison.
+The [short review path](docs/review_path.md) gives a worked example.
 
-The figures in the paper are generated programmatically. You can reproduce them exactly using the scripts in `validation/plotting/`.
+## Scientific checks
 
-### Figure 1: The Geometric Bridge
-Visualize the connection between heat diffusion on the manifold and the Gaussian kernel in tangent space.
+| Question | Where to look |
+| --- | --- |
+| Which angular convention yields the small-angle coefficient? | Main Appendix A.1, SI S2–S4 and the first [logit expansion](RgatPaperProofs/Attention/Logits.lean). Check the factor four in the squared distance before comparing temperatures. |
+| What does equality at finite angles cost? | Main Appendix A.5 and the proofs on [row equality](revision2/RGAT/Theory/Foundations/Bridge.lean) and [minimum correction width](revision2/RGAT/Theory/Foundations/Width.lean). Distinguish a row-constant logit shift from a key-dependent correction. |
+| When does the rotation quotient determine the alignment flow? | Main Appendix A.2, SI S10–S11 and [Alignment](revision2/RGAT/Theory/Foundations/Alignment.lean). Check which lift is chosen and where the branch is smooth. |
+| Does the curvature estimate hold uniformly over paths? | Main Appendix A.3, SI S12–S13 and the [analytic generator](revision2/RGAT/Theory/Foundations/Depth/Analytic.lean). Check that the radius and constant are fixed before the sequence of increments. |
+| How do local errors propagate? | Main Appendix A.4, SI S4 and S14, and the [comparison corollaries](revision2/RGAT/Comparison.lean). Check the order of composition and the gain applied to each injected error. |
 
-```bash
-python3 validation/plotting/figure1_conceptual_bridge.py
-```
-*   **Output**: A window displaying the interactive 3D comparison (or a saved file if run in headless mode).
+The [four witness families](revision2/README.md#check-a-claim) test two
+printed identities and two proposed inferences from layerwise bounds.
+The earlier Lean theorems remain valid under their stated hypotheses.
 
-### Figure 2 & 3: Bridge Theorem & Empirical Validation
-Verify the $O(\epsilon^2)$ convergence rate and the error bounds.
+## Reproduce the checks
 
-```bash
-python3 validation/plotting/figure2_3_bridge_theorem.py
-```
-*   **Output**: Generates the Figure 2 Bridge‑Theorem scaling plot and the Figure 3 empirical validation plot (both from the same script).
+- [Build both projects separately](docs/review_path.md#build-the-selected-project).
+  The revised project also supports [kernel replay](revision2/README.md#check-a-claim).
+- [Build both manuscripts](README.md#review-the-two-editions) from the supplied figure PDFs.
+- [Inspect the Python checks and recover the figures](validation/README.md).
+  Figure 1 tests an exact finite-angle conversion. Figure 2 and SI Figure S1
+  retain the historical numerical and schematic panels.
 
-## 3. Symbolic Validation (Python)
-
-We provide a suite of Python scripts that use `sympy` to symbolically check the mathematical properties derived in the Supplementary Information. These scripts act as an intermediate check between the paper's algebra and the formal Lean proofs.
-
-To run a specific validation (e.g., verifying the sign invariance of the kernel):
-```bash
-python3 validation/symbolic/validation_s1_sign_invariance.py
-```
-
-To run all symbolic checks:
-```bash
-# Example: running all scripts in the directory
-for script in validation/symbolic/*.py; do
-    echo "Running $script..."
-    python3 "$script"
-done
-```
-
-**Key Validations:**
-*   `validation_s4_bridge_theorem.py`: Symbolically expands the heat kernel to verify the Taylor series coefficients match the Euclidean Gaussian.
-*   `validation_s9_gauge_equivariance.py`: Checks that the attention mechanism is independent of the choice of local coordinate frames.
-
-## 4. Formal Verification (Lean 4)
-
-The `RgatPaperProofs/` directory contains the Lean 4 source code.
-
-### Review Path (5–10 minutes)
-
-Use `docs/review_path.md` for a short verification path and direct file/line anchors.
-
-### Reviewer Audit Checklist (5 steps)
-
-1. **Confirm SI mapping.** Use `docs/si_lean_guide.md` to locate the statement you care about.
-2. **Inspect the statement.** Open the referenced `Statements.lean` file and verify the Lean statement matches the SI wording (constants and hypotheses explicit).
-3. **Inspect the proof.** Jump to the corresponding proof in `Proofs.lean` (or the module listed) and skim the structure; comments call out nontrivial steps.
-4. **Run the checker.** Execute `lake build` to replay all proofs with the pinned toolchain.
-5. **Cross‑reference equations.** When in doubt, compare against the exact equation or theorem number in `docs/tex/si_rgat_paper.tex`.
-
-### Setup
-Ensure you have Lean 4 installed (typically via `elan`).
-
-### Verifying the Proofs
-To compile the project and check all proofs:
-
-```bash
-lake build
-```
-
-If the command completes with no errors, all theorems in the library have been formally verified by the Lean kernel.
-
-### Lean Quick Start (Non‑Lean Users)
-
-From the repo root:
-
-```bash
-lake update
-lake exe cache get
-lake build
-```
-Note: `lake exe cache get` is optional. It speeds up builds but can be skipped for offline or cold builds.
-
-### FAQ
-
-**Q: Do I need doc-gen4 to verify the formalization?**  
-A: No. `lake build` is the authoritative check; doc-gen4 is optional HTML output.
-
-**Q: If `lake build` succeeds, what does that mean?**  
-A: The Lean kernel has verified all statements in the library.
-
-### Navigating the Proofs
-*   **`RgatPaperProofs/Geometry/Basic.lean`**: Defines core Spin(3) geometry, geodesic distance, and sign invariance.
-*   **`RgatPaperProofs/Attention/Logits.lean`**: Head‑level Bridge Theorem and logits/embedding machinery.
-*   **`RgatPaperProofs/Attention/Softmax.lean`**: Softmax definitions and stability/derivative lemmas.
-*   **`RgatPaperProofs/Gradients/Statements.lean`** and **`RgatPaperProofs/Gradients/Proofs.lean`**: S10–S14 statements and proofs (including stack‑level Bridge Theorem clause).
-
-## 5. Directory Structure
-
-```
-.
-├── RgatPaperProofs/       # Lean 4 Formal Verification
-│   ├── Geometry/          # Spin(3) geometry + small‑angle lemmas (S1–S2)
-│   ├── Attention/         # Softmax/logits + head‑level Bridge Theorem (S4)
-│   ├── Transformers/      # Transformer statement (S9)
-│   ├── Gradients/         # Gradient/curvature statements + proofs (S3, S10–S14)
-│   └── ...
-├── validation/            # Python Validation & Experiments
-│   ├── plotting/          # Scripts to reproduce paper figures
-│   └── symbolic/          # SymPy scripts checking lemmas
-├── docs/                  # Documentation & LaTeX sources
-├── lakefile.toml          # Lean build configuration
-└── requirements.txt       # Python dependencies
-```
+For a reproducible review, record the release or commit, toolchain, exact
+declaration and any assumptions needed to apply it. Distinguish an observed
+numerical slope from a uniform bound proved over a specified domain.

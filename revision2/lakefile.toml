@@ -1,0 +1,11 @@
+name = "rgatRevision"
+version = "2.0.0"
+defaultTargets = ["RGAT"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "8f9d9cff6bd728b17a24e163c9402775d9e6a365"
+
+[[lean_lib]]
+name = "RGAT"

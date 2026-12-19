@@ -1,165 +1,307 @@
-\documentclass[10pt]{article}
+\documentclass[11pt,letterpaper]{article}
 
 % Basic packages
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{amsthm}
-\usepackage{bm}
-\usepackage{graphicx}
+\usepackage{float,graphicx}
 \usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={Supplementary Information for Standard Attention as a Small-Angle Limit of Rotation-Based Transformers},pdfauthor={Zachary Nathan Joseph}}
 \usepackage{booktabs}
 \usepackage{microtype}
-\usepackage{mathptmx}
-\usepackage{float}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,fancyhdr,tabularx}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{RGAT geometry and exact attention transfer}\fancyhead[R]{\thepage}
+\setlength{\headheight}{14pt}
+\setlength{\parskip}{0.18em}
+\linespread{1.08}
+\graphicspath{{figures/si_rgat/}}
+\renewcommand{\thefigure}{S\arabic{figure}}
 
-\title{Supplementary Information: Riemannian Geometric Algebra Transformers}
-\author{Zachary Nathan Joseph}
-\date{\today}
+\title{\large Supplementary Information\\[.45em]\LARGE Standard Attention as a Small-Angle Limit\\of Rotation-Based Transformers\\[.45em]
+\fontsize{9}{11}\selectfont\textit{Original title}\\[.08em]
+Standard Attention as a Small-Angle Limit of Riemannian Geometric Algebra Transformers}
+\author{Zachary Nathan Joseph\\[.2em]
+\small\href{https://orcid.org/0009-0008-4177-958X}{ORCID 0009-0008-4177-958X}}
+\date{Version 2.0, December 19, 2026\\[.2em]
+\small Original version date: February 6, 2026\qquad Preprint posted: February 11, 2026}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{counterexample}{Counterexample}
 
 \newcommand{\R}{\mathbb{R}}
-\newcommand{\Cl}{\mathrm{Cl}}
 \newcommand{\Spin}{\mathrm{Spin}}
 \newcommand{\dgeo}{d_{\mathrm{geo}}}
-\newcommand{\inner}[2]{\langle #1,#2 \rangle}
-\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\inner}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\eps}{\varepsilon}
 \newcommand{\Log}{\operatorname{Log}}
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
-\numberwithin{theorem}{section}
+\theoremstyle{remark}\newtheorem*{remark}{Remark}
+\AddToHook{env/remark/begin}{\interlinepenalty=10000}
 \renewcommand{\thetheorem}{S\arabic{theorem}}
 
 \begin{document}
 \maketitle
 
-\section*{Supplementary Information: Proofs}
-\textbf{Result Index (S1--S14).}\par\medskip
-\begin{center}
-\begin{tabular}{ll}
+\begin{abstract}
+This supplement proves the main manuscript's theorems on attention transfer
+and rotor composition. On a common finite support, the logit correction
+from dot-product to rotor attention is unique up to a row constant.
+At fixed base scores, the rank of the change in log odds gives the minimum
+additional width for exact transfer. At fixed temperature, the calibration
+error in transported values is at most fourth order in the generator radius,
+uniformly in support size. We derive a sharp bound on error propagation
+through a stack and a cubic remainder for the logarithm of an ordered
+rotor product at small total generator norm.
+\end{abstract}
+\noindent\textbf{Keywords.} Geometric attention, Gibbs measures, unit quaternions, stability.
+
+\section{Introduction}
+The main manuscript~\cite{main} introduces the Riemannian Geometric Algebra
+Transformer (RGAT) as a Riemannian operator theory for machine learning.
+At fixed queries, keys and support, a key's indicator recovers its
+probability. Thus equality on all value fields is
+equivalent to equality of the rows. Log odds relative to one key eliminate
+the normalizers and isolate the correction required across queries.
+
+Section~\ref{sec:exact-transfer} retains the full difference between squared
+rotation distance and four times squared generator distance. For generator
+norms at most $\varepsilon$ and Euclidean temperature $\tau>0$, S2--S4 show
+that setting the rotor temperature to $4\tau$ and compensating for key norms
+bounds the value error by $8V_{\max}\varepsilon^4/\tau$, where $V_{\max}$
+bounds the value norms. S7--S8 treat support restriction separately.
+
+S12--S13 isolate the commutator term in ordered products. S14 and
+Proposition~\ref{prop:sharp-gain} quantify error amplification across layers.
+Appendix~\ref{app:main-proofs} links each proof sketch to its full derivation.
+
+\noindent\textbf{Formal verification.}
+Zenodo release v0.2.0~\cite{rgatrevised} contains Lean~4 proofs of all
+14 results in the article and all 18 in this supplement, together with
+formal proofs of the four counterexamples and additional supporting lemmas.
+
+\clearpage
+
+\section{Definitions and notation}
+\label{sec:notation}
+The row index $i$ ranges over finitely many queries. For each query the key index $j$
+ranges over a nonempty finite set $I_i$. All comparisons of normalized
+rows use identical supports until an explicit restriction is introduced.
+Inner products are real and angles are in radians.
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.23}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
 \toprule
-Label & Result \\
+Symbol & Meaning and domain & Results \\
 \midrule
-S1 & \hyperlink{S1}{Lemma: Sign invariance of the distance} \\
-S2 & \hyperlink{S2}{Lemma: Small-angle distance expansion} \\
-S3 & \hyperlink{S3}{Lemma: Softmax stability} \\
-S4 & \hyperlink{S4}{Theorem: Bridge Theorem (Euclidean limit)} \\
-S5 & \hyperlink{S5}{Theorem: GSM attention is a Markov diffusion operator} \\
-S6 & \hyperlink{S6}{Corollary: Non-expansive bounds} \\
-S7 & \hyperlink{S7}{Lemma: Exact truncation identity} \\
-S8 & \hyperlink{S8}{Corollary: Truncation bound} \\
-S9 & \hyperlink{S9}{Theorem: Gauge equivariance of GSM attention} \\
-S10 & \hyperlink{S10}{Theorem: Geodesic alignment gradient on $S^3$} \\
-S11 & \hyperlink{S11}{Corollary: Structural learning as geodesic alignment} \\
-S12 & \hyperlink{S12}{Lemma: Iterated BCH accumulation} \\
-S13 & \hyperlink{S13}{Theorem: Depth accumulates curvature} \\
-S14 & \hyperlink{S14}{Corollary: Standard attention approximates rotor flow} \\
+\multicolumn{3}{@{}l}{\textit{Geometry and angular units}}\\
+$u,v,q_i,k_j$ & Imaginary quaternion generators in $\R^3$, including query and key coordinates & S1--S4 \\
+$R(u),\mu_i,r_j$ & Unit rotors in $\Spin(3)$, with $\mu_i=R(q_i)$ and $r_j=R(k_j)$ & S1--S5 \\
+$\theta,\dgeo$ & Nearest-lift round angle in $[0,\pi/2]$ and rotation angle $2\theta$ & S1, S2, S10 \\
+$\Log_q,\Pi_q$ & Round logarithm at $q$ and orthogonal projection onto the tangent space $T_qS^3$ & S10, S11 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Probability and transport}}\\
+$T,\tau,\tau_{\min}$ & Geometric and Euclidean temperatures and positive lower bound on $\tau$ & S4, S5 \\
+$z^G,z^E,\sigma$ & Geometric and Euclidean logits and Gibbs normalization on the support & S3--S5 \\
+$d_{ij},\mathcal R_{ij}$ & Rotation distance and signed defect $\mathcal R_{ij}=d_{ij}^2-4\|q_i-k_j\|^2$ & S2, S4 \\
+$P_{ij},v_j,y_i$ & Conditional probability, value in $\R^d$ and its row expectation & S5--S9 \\
+$S_i,p_i,\delta_i$ & Retained subset of $I_i$, retained mass and omitted mass & S7, S8 \\
+$\widetilde P,\widetilde y_i,V_{\max}$ & Restricted probability, restricted read and a common upper bound on value norms & S6--S8 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Composition and depth}}\\
+$L,\ell_n,b_n$ & Depth, Lipschitz gain and local error budget $b_n=H_n\varepsilon^2$ in S4 & S4, S14 \\
+$\Delta_n,A_n,\mathcal G_L$ & State discrepancy, downstream gain and total amplified budget & S4, S14 \\
+$\varepsilon,\varepsilon_0$ & Generator norm bound and a fixed local radius at most one & S2, S4, S12 \\
+$B,K,C$ & Half-bracket, bilinear norm bound and mixed remainder constant & S12, S13 \\
+$u_n,w_n,D$ & Ordered increment, prefix generator and total budget $D=L\varepsilon$ & S12--S14 \\
+\bottomrule
+\end{tabularx}
+\caption{Notation for angular coordinates, probability transport and composition.\\
+Generators use half-angle units. Distances use physical rotation angles.}
+\label{tab:notation}
+\end{table}
+
+\subsection{Unit quaternions and the physical angle}
+Identify the real quaternion algebra $\mathbb H$ with $\R\oplus\R^3$ by
+writing a quaternion as $(a,u)$. Hamilton multiplication and the norm are
+\[
+ (a,u)(b,v)=(ab-\langle u,v\rangle,\,av+bu+u\times v),
+ \qquad \|(a,u)\|^2=a^2+\|u\|^2.
+\]
+The norm is multiplicative. Thus the unit sphere $S^3$ forms the group
+$\Spin(3)$ with its bi-invariant round metric. For an imaginary quaternion
+identified with $u\in\R^3$, the identity exponential is
+\[
+ R(u)=\exp u=(\cos\|u\|,\operatorname{sinc}(\|u\|)u),\qquad
+ \operatorname{sinc}(a)=\begin{cases}\sin(a)/a & a\ne0,\\1 & a=0.\end{cases}
+\]
+In particular, $\|R(u)\|=1$. The conjugation action on imaginary quaternions
+identifies $q$ and $-q$ with the same rotation. For any two unit
+representatives $q,r\in S^3$ put
+\[
+ s(q,r)=|\langle q,r\rangle|,\qquad
+ \theta(q,r)=\arccos s(q,r),\qquad
+ \dgeo(q,r)=2\theta(q,r).
+\]
+In S1--S2 and S10--S11 the unindexed symbols $q,k,r$ denote unit rotors.
+Appendix~A restores the article's convention for generators. The factor two
+converts the round length to physical rotation angle. Indeed $\theta$ is the smaller
+of the round distances from $q$ to $r$ and $-r$. Multiplication by two
+gives a metric on $S^3/\{\pm1\}$ and a pseudometric on $S^3$.
+
+\paragraph{Lifts and differentiability.}
+The projector $\Pi_q=I-qq^\top$ has range
+$T_qS^3=\{h\in\R^4:\langle q,h\rangle=0\}$.
+The round logarithm $\Log_q$ is the local inverse of the Riemannian
+exponential, single valued for round distances less than $\pi$.
+For $\langle q,r\rangle\ne0$, put
+$r^+=\operatorname{sign}(\langle q,r\rangle)r$.
+Then $\|\Log_q(r^+)\|=\theta(q,r)$. At a tie the two lifts are equally
+near. The projective distance is defined there, while the choice of a
+smooth nearest lift used in S10--S11 requires a nonzero dot product.
+
+\subsection{Geometric softmax and the domain of a read}
+For a real score vector $z$ on $I_i$, write
+$\sigma_j(z)=\exp(z_j)/\sum_{a\in I_i}\exp(z_a)$. Define
+\begin{align*}
+ d_{ij}&=\dgeo(\mu_i,r_j),&
+ z^G_{ij}(T)&=-d_{ij}^2/(2T),&
+ z^E_{ij}(\tau)&=\langle q_i,k_j\rangle/\tau,\\
+ P^G_{ij}(T)&=\sigma_j(z_i^G(T)),&
+ P^E_{ij}(\tau)&=\sigma_j(z_i^E(\tau)),&
+ y_i&=\sum_{j\in I_i}P_{ij}v_j .
+\end{align*}
+Here $P=P^G(T)$ unless a comparison is indicated. Geometric softmax
+(GSM) uses a normalized Gaussian of the rotation distance. No heat
+equation or semigroup law is assumed. In one row, the notation
+$\|z\|_\infty=\max_j|z_j|$ and $\|z\|_1=\sum_j|z_j|$ distinguishes
+coordinatewise from total error. For matrices we write
+$\|P\|_{\max}=\max_i\max_{j\in I_i}|P_{ij}|$ with the maximum over
+all admitted pairs, and $\|X\|_{\infty,2}=\max_i\|X_i\|_2$ for a
+sequence of vector states.
+
+\paragraph{Conditioning on retained keys.}
+For a nonempty $S_i\subseteq I_i$, set
+$p_i=\sum_{j\in S_i}P_{ij}$ and $\delta_i=1-p_i$.
+The conditional expectation of the values on $S_i$ is
+\[
+ \widetilde y_i=\sum_{j\in S_i}\widetilde P_{ij}v_j,\qquad
+ \widetilde P_{ij}=P_{ij}/p_i\quad (j\in S_i).
+\]
+The complement $S_i^c$ is always relative to $I_i$. In particular a causal
+mask defines which keys are eligible before a sparse restriction is applied.
+The group action in S9 uses an orthogonal representation
+$U:\Spin(3)\to O(d)$, so that $U(gh)=U(g)U(h)$.
+
+\subsection{Two kinds of composition}
+We number layers from $1$ to $L$, corresponding to $0$ through $L-1$
+in the main paper. The maps $F_n,G_n$ act on a common domain in a normed space.
+From a shared initial state let
+$x_n=F_n(x_{n-1})$ and $x'_n=G_n(x'_{n-1})$. We compare these states by
+$\Delta_n=\|x_n-x'_n\|_{\infty,2}$ or the specified common state norm.
+Write $\ell_n$ for a Lipschitz bound on $F_n$ and $b_n$ for an upper
+bound on $\|F_n(x'_{n-1})-G_n(x'_{n-1})\|$. Set
+\[
+ A_n=\prod_{j=n+1}^{L}\ell_j,\qquad
+ \mathcal G_L=\sum_{n=1}^L A_n b_n ,
+\]
+where an empty product is one. We denote this total budget by $\mathcal G_L$
+to distinguish it from the final comparison map $G_L$. In S4 we set
+$b_n=H_n\varepsilon^2$ and in S14 assume $H_n\le H$ and $A_n\le M$.
+
+For the ordered product $R(u_1)\cdots R(u_L)$, $w_n$ denotes the principal
+generator of the first $n$ factors within the identity chart. Here
+$B(x,y)=\tfrac12[x,y]=\tfrac12(xy-yx)$ and
+$\|B(x,y)\|\le K\|x\|\|y\|$ with $K=1$ by Proposition~\ref{prop:bracket-scale}. We use $0<\varepsilon_0\le1$
+within the smooth chart of $(x,y)\mapsto\Log_1(R(x)R(y))$ on
+$\|x\|+\|y\|\le\varepsilon_0$. The constant $C$ bounds the mixed
+third-order remainder proved in S12. We use $D=L\varepsilon$ to bound the sum of generator norms
+only in the ordered-product estimates.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.97\linewidth]{figure_2_bridge_theorem.pdf}
+\caption{\textbf{Original bridge schematic.} In panel (a) the horizontal
+variable labelled $\theta$ is the physical angle $d=2\theta$ in our
+notation. At unit bandwidth the plotted affinities are
+$e^{-d^2/2}$ and $e^{4(\cos(d/2)-1)}$. The shaded region indicates
+agreement to quadratic order near zero. Panel (b) illustrates slopes
+at fixed depth. The constants are illustrative. Table~\ref{tab:bridge-estimates}
+states the applicable bounds.}
+\label{fig:bridge-theorem-si}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lll}
+\toprule
+Comparison & Mechanism & Error bound\\
+\midrule
+Exact score correction & Row shift & $0$\\
+One head, $T=\tau$ & S4 centered logits & $5\varepsilon^2/(2\tau_{\min})$\\
+Equal key norms, $T=4\tau$ & S2 plus row shifts & $4\varepsilon^4/\tau$\\
+Stack with stable suffixes & S4 and S14 & $LMH\varepsilon^2$\\
 \bottomrule
 \end{tabular}
-\end{center}
-\subsection*{Note}
-Formal verification: Statements S1--S14 are mechanically verified in Lean (including the head-level and stack-level clauses of Theorem~S4); see the repository documentation for a statement-to-file map and the archived software release (v0.1.2) at \href{https://doi.org/10.5281/zenodo.18511210}{https://doi.org/10.5281/zenodo.18511210}.
-\subsection*{Definitions}
+\caption{\textbf{Bridge estimates.} The temperature conversion
+reflects the factor two in rotation distance. The first three bounds apply to
+individual probabilities and the last to outputs in the layer norm.}
+\label{tab:bridge-estimates}
+\end{table}
 
-\textbf{Manifold and group structure.}
-Let $q,k\in\Spin(3)\subset S^3$ be unit quaternions with
-sign-invariant similarity $s(q,k)=|\langle q,k\rangle|$, where
-$\langle q,k\rangle = \sum_{i=0}^3 q_i k_i$ is the standard Euclidean inner
-product in $\R^4$. Define the geodesic distance used in RGAT as
-$\dgeo(q,k)=2\arccos(s(q,k))$ with the principal branch; the factor of 2
-ensures $\dgeo$ measures arc length on the unit 3-sphere. The principal log
-map $\Log_q$ is defined on $\Spin(3)\setminus\{-q\}$ (the cut locus) so that
-$k=\exp_q(\Log_q(k))$ and $\|\Log_q(k)\|=\dgeo(q,k)/2$. The
-\emph{injectivity radius} of $\Spin(3)$ is $\pi$ (half the diameter of $S^3$);
-all small-angle expansions require arguments to lie strictly within this radius.
 
-\textbf{Metric and exponential map.}
-We use the standard bi-invariant (round) metric induced by the embedding
-$S^3\subset\R^4$. The exponential map at the identity is defined by
-$\exp(u)=\cos\|u\| + (\sin\|u\|/\|u\|)\,u$ for $u\in\R^3$ (with the convention
-$\exp(0)=1$), so $\|u\|$ is the half-angle of the corresponding rotation.
-All vector norms $\|\cdot\|$ are Euclidean norms induced by the chosen
-bi-invariant metric; operator norms use the induced $\ell_2$ or
-row-wise $\ell_\infty$ conventions as stated. The notation $R(u)=\exp(u)$
-denotes the rotor corresponding to generator $u\in\R^3$.
+\section{Quaternion coordinates and probability transport}
+\subsection{Lie algebra and bracket}
+\begin{proposition}[Half-angle normalization]\label{prop:bracket-scale}
+In the imaginary quaternion coordinates of $R$, the commutator is
+$[u,v]=2u\times v$, hence $\|[u,v]\|\le 2\|u\|\|v\|$.
+\end{proposition}
+\begin{proof}
+Hamilton multiplication gives $uv=(-\langle u,v\rangle,u\times v)$.
+Subtract $vu$ and use antisymmetry. The norm bound follows by Cauchy--Schwarz
+and $\|u\times v\|^2=\|u\|^2\|v\|^2-\langle u,v\rangle^2$.
+In rotation-vector coordinates $U=2u$, the transported bracket is
+$2[U/2,V/2]=U\times V$.
+\end{proof}
+\begin{remark}The factor two is fixed by the exponential convention. Using rotation vectors changes the coordinate expression of the bracket.\end{remark}
+\begin{counterexample}[Basis commutator]\label{cex:bracket-scale}
+The unscaled cross product fails for the stated exponential chart.
+\end{counterexample}
+\begin{proof}
+For quaternion units $\mathbf i,\mathbf j$, the commutator is
+$\mathbf k-(-\mathbf k)=2\mathbf k$ while the cross product is $\mathbf k$.
+\end{proof}
+\begin{remark}The two axes distinguish the conventions without a limiting argument. They also determine the only possible coefficient for a general scaling.\end{remark}
 
-\textbf{Temperature and scale parameters.}
-The diffusion temperature $\tau > 0$ (or per-head $\tau_h$) controls the
-bandwidth of the heat kernel: smaller $\tau$ yields sharper attention
-concentrated near geodesically close keys. We write $\tau_{\min} > 0$ for a
-lower bound on temperature when uniformity is required. The small-angle
-parameter $\varepsilon > 0$ bounds rotor generator norms,
-$\|u\|, \|v\| \le \varepsilon$, and the threshold $\varepsilon_0 > 0$ is chosen
-so that $\varepsilon \le \varepsilon_0$ lies strictly below the injectivity
-radius (typically $\varepsilon_0 \ll \pi$).
-
-\textbf{Lie algebra and bracket.}
-The Lie algebra $\mathfrak{spin}(3) \cong \R^3$ consists of bivector generators
-under the commutator bracket. For $u,v\in\R^3$, the Lie bracket is the cross
-product $[u,v] = u \times v$, satisfying $\|[u,v]\| \le \|u\|\|v\|$.
 The \emph{Baker--Campbell--Hausdorff (BCH) formula} expresses the product of
-exponentials as a single exponential:
+exponentials locally as a single exponential,
 $\exp(u)\exp(v) = \exp(u + v + \tfrac{1}{2}[u,v] + \cdots)$,
 with higher-order terms involving nested brackets. Under the bi-invariant
 metric, $\mathrm{ad}_u$ is skew-adjoint, so $\langle u, [u,w] \rangle = 0$.
 
-\textbf{Sparse attention notation.}
-For query $i$, let $S_i \subseteq \{1,\ldots,T\}$ be the candidate set of
-attended keys. Define the retained probability mass $p_i = \sum_{j\in S_i} P_{ij}$
-and the dropped mass $\delta_i = 1 - p_i$. The truncated attention weights are
-$\tilde{P}_{ij} = P_{ij}/p_i$ for $j \in S_i$ (assuming $p_i > 0$), and the
-sparse output is $\tilde{y}_i = \sum_{j\in S_i} \tilde{P}_{ij} v_j$.
-We write $V_{\max} = \max_j \|v_j\|$ for the maximum value norm.
 
-\textbf{Sequence and layer indices.}
-The sequence length (number of tokens/keys) is denoted $T$. In a depth-$L$
-stack, layers are indexed $\ell = 1,\ldots,L$. The Lipschitz constant of
-layer $\ell$ with respect to the $\|\cdot\|_{\infty,2}$ norm (max-row $\ell_2$)
-is denoted $L_\ell$; these constants are assumed uniformly bounded.
-The softmax function $\sigma:\R^T\to\R^T$ is defined component-wise by
-$\sigma(\ell)_i = \exp(\ell_i)/\sum_k \exp(\ell_k)$.
-
-\textbf{Group actions and equivariance.}
-For $g \in \Spin(3)$, left multiplication acts on rotors by $q \mapsto gq$.
-An orthogonal representation $L(g): \R^d \to \R^d$ satisfies
-$L(g)^\top L(g) = I$ and $L(g_1 g_2) = L(g_1) L(g_2)$.
-The tangent-space projector at $q \in S^3$ is $P_q = I - qq^\top$, projecting
-$\R^4$ onto $T_q S^3 = \{v \in \R^4 : \langle q,v \rangle = 0\}$.
-The rotor projection $P_{\mathrm{rot}}$ extracts the scalar+bivector components
-of an 8-dimensional multivector and normalizes to unit norm.
-
-\textbf{Absorbed constants.}
-Several proofs involve constants that depend only on the bi-invariant metric
-and the Lie algebra structure constants. Specifically:
-$C_{\mathrm{geo}}$ bounds the geodesic expansion error (Lemma~S2);
-$C_{\mathrm{head}}$ bounds head-level attention discrepancy (Theorem~S4);
-$C_{\mathrm{stack}} = C_{\mathrm{head}} \prod_\ell L_\ell$ bounds stack-level
-discrepancy; and $C_1, C_2$ bound iterated BCH remainders (Lemma~S12).
-These are finite, computable constants under the stated assumptions.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.98\linewidth]{figure_2_bridge_theorem.pdf}
-\caption{\textbf{Figure S1: The Bridge Theorem schematic.}
-(a) GSM heat kernel vs.\ standard softmax kernel as functions of geodesic angle;
-kernels match in the small-angle regime (shaded).
-(b) Error bound schematic: head-level error scales as $O(\varepsilon^2)$ (Theorem~S4),
-stack-level error as $O(L\varepsilon^2)$ (Corollary~S14).}
-\label{fig:bridge-theorem-si}
-\end{figure}
-
-\begin{center}
-\fbox{\parbox{0.92\linewidth}{
-\textbf{Algorithm sketch (GSM attention).}\\
-Inputs: rotor queries $\mu_i$, rotor keys $r_j$, values $v_j$, temperature $\tau_h$.\\
-1) Project to rotor subspace and normalize: $\mu_i\leftarrow P_{\mathrm{rot}}(\mu_i)$, $r_j\leftarrow P_{\mathrm{rot}}(r_j)$.\\
-2) Compute sign-invariant geodesic distances: $d_{ij}=\dgeo(\mu_i,r_j)$.\\
-3) Form kernel logits: $\ell_{ij}=-(2\tau_h)^{-1}d_{ij}^2$.\\
-4) Row-normalize: $P_{ij}=\exp(\ell_{ij})/\sum_k\exp(\ell_{ik})$.\\
-5) Mix values: $\tilde{v}_i=\sum_j P_{ij}v_j$.\\
-6) If values live in rotor fibers, renormalize to the manifold after mixing.
-}}
-\end{center}
+\begin{proposition}[Uniqueness under a change of units]\label{prop:unique-scale}
+For $s\ne0$ let $J_s(u)=(0,su)$ be a pure quaternion.
+The identity $[J_s(u),J_s(v)]=J_s(k(u\times v))$ holds for every
+$u,v$ if and only if $k=2s$.
+\end{proposition}
+\begin{proof}
+Multiply in both orders and subtract the equal scalar parts. The
+imaginary part on the left is $2s^2(u\times v)$ while the right gives
+$sk(u\times v)$. On the first two coordinate axes the third component
+requires $sk=2s^2$, hence $k=2s$. Substitution proves sufficiency for
+every pair, including parallel vectors.
+\end{proof}
+\begin{remark}
+The basis witness determines the entire family of admissible brackets.
+The half-angle and rotation-vector laws are the cases $s=1$ and $s=1/2$.
+\end{remark}
 
 \hypertarget{S1}{}\begin{lemma}[Sign invariance of the distance]\label{lem:sign-invariance}
 For any unit quaternions $q,k\in S^3$, the geodesic distance satisfies
@@ -177,157 +319,227 @@ $s(-q,k)=s(q,-k)=s(q,k)$. Therefore
 \]
 and similarly for $\dgeo(q,-k)$. \qedhere
 \end{proof}
+\begin{remark}The distance descends to rotations. Either representative therefore yields the same scores.\end{remark}
 
 \hypertarget{S2}{}\begin{lemma}[Small-angle distance expansion]\label{lem:small-angle}
-Let $u,v\in\R^3$ with $\|u\|,\|v\|\le \varepsilon$ and
-$0<\varepsilon\le\varepsilon_0$, where $\varepsilon_0$ lies below the
-injectivity radius. Define $q=\exp(u)$ and $k=\exp(v)$ in $\Spin(3)$. Then
-there exists $C_{\mathrm{geo}}>0$ (depending only on the chosen bi-invariant
-metric and uniform bounds on the Lie bracket structure constants for
-$\mathfrak{spin}(3)$) such that
+Let $\|u\|,\|v\|\le\varepsilon$ for $u,v\in\R^3$ and
+$\varepsilon\ge0$. Write $q=R(u)$ and $k=R(v)$. Then
 \[
-\big|\dgeo(q,k)^2 - 4\|u-v\|^2\big| \le C_{\mathrm{geo}}\,\varepsilon^4.
+\big|\dgeo(q,k)^2 - 4\|u-v\|^2\big| \le C_{\mathrm{geo}}\,\varepsilon^4,
 \]
+where $C_{\mathrm{geo}}=64$ works globally and $C_{\mathrm{geo}}=16$
+suffices when $\varepsilon\le1/2$.
 \end{lemma}
 \begin{proof}
-Let $q=\exp(u)$ and $k=\exp(v)$. The relative rotor is
+Put $a=\|u\|$, $b=\|v\|$, and choose $c\in[-1,1]$ with
+$\langle u,v\rangle=abc$ (use zero if $ab=0$). For $p=(1+c)/2$,
+the exponential formula and the cosine addition rule give
 \[
-q^*k=\exp(-u)\exp(v).
+ h=\langle q,k\rangle=p\cos(a-b)+(1-p)\cos(a+b),\qquad
+ \|u-v\|^2=p(a-b)^2+(1-p)(a+b)^2.
 \]
-By the Baker--Campbell--Hausdorff expansion,
-\[
-\exp(-u)\exp(v)=\exp\!\left(v-u+\tfrac12[v,-u]+O(\varepsilon^3)\right).
-\]
-Let $w$ be the BCH log and write $a=v-u$, $c=\tfrac12[v,-u]$, and $r$ for the
-remainder with $\|r\|\le C_1\varepsilon^3$. Then $w=a+c+r$ with
-$\|a\|=O(\varepsilon)$ and $\|c\|=O(\varepsilon^2)$. For the bi-invariant
-metric on $\mathfrak{spin}(3)$, $\mathrm{ad}_a$ is skew-adjoint, hence
-$\langle a,[a,z]\rangle=0$ for all $z$; in particular $\langle a,c\rangle=0$.
-Therefore
-\[
-\|w\|^2=\|a\|^2+2\langle a,r\rangle+\|c\|^2+2\langle c,r\rangle+\|r\|^2,
-\]
-so $\|w\|=\|a\|+O(\varepsilon^3)$. Because $\dgeo(q,k)=2\|w\|$, we obtain
-\[
-\dgeo(q,k)^2 = 4\|w\|^2
-            = 4\|u-v\|^2 + O(\varepsilon^4),
-\]
-which yields the stated bound after absorbing constants. \qedhere
+Write $\theta=\arccos|h|$. By the spherical triangle inequality
+$\theta\le a+b\le 2\varepsilon$. If $2\varepsilon\le1$ then $h>0$.
+For each $x\in\{\theta,a-b,a+b\}$ Taylor's theorem gives
+$|\cos x-1+x^2/2|\le |x|^4/24\le\varepsilon^4$.
+Substitution yields $|\theta^2-\|u-v\|^2|\le4\varepsilon^4$.
+Multiplying by four gives $C_{\mathrm{geo}}=16$.
+Otherwise, both squared quantities in the statement are in
+$[0,16\varepsilon^2]$ and $16\varepsilon^2\le64\varepsilon^4$.
+Thus $C_{\mathrm{geo}}=64$ works globally.
 \end{proof}
+\begin{remark}The leading term carries the square of the angular scale. The fourth-order bound controls what remains after this scale is matched.\end{remark}
 
 \hypertarget{S3}{}\begin{lemma}[Softmax stability]\label{lem:softmax-stability}
-For any $\ell,\ell'\in\R^T$, the softmax $\sigma$ satisfies
+For two real rows $z,z'$ on the same finite nonempty support,
 \[
-\|\sigma(\ell)-\sigma(\ell')\|_\infty \le \tfrac12\|\ell-\ell'\|_\infty.
+ \|\sigma(z')-\sigma(z)\|_\infty\le\tfrac12\|z'-z\|_\infty .
 \]
+The coefficient $1/2$ is optimal over all such rows.
 \end{lemma}
 \begin{proof}
-The Jacobian of $\sigma$ is
-$J(\ell)=\mathrm{diag}(\sigma(\ell))-\sigma(\ell)\sigma(\ell)^\top$.
-Each row sums to zero and has entries bounded by
-$\sigma_i(1-\sigma_i)\le \tfrac14$. The $\ell_\infty$ operator norm is the
-maximum absolute row sum, and row $i$ has absolute sum
-$\sigma_i(1-\sigma_i)+\sum_{j\ne i}\sigma_i\sigma_j=2\sigma_i(1-\sigma_i)$, hence
+Put $h=z'-z$ and $p(t)=\sigma(z+th)$ for $0\le t\le1$.
+Differentiating the quotient gives
 \[
-\|J(\ell)\|_{\infty\to\infty}\le \sup_i 2\sigma_i(1-\sigma_i)\le \tfrac12.
+ p'_j(t)=p_j(t)\Big(h_j-\sum_a p_a(t)h_a\Big)
+        =p_j(t)\sum_{a\ne j}p_a(t)(h_j-h_a).
 \]
-By the mean value theorem applied along the line segment from $\ell$ to
-$\ell'$, we obtain
-\[
-\|\sigma(\ell)-\sigma(\ell')\|_\infty
-\le \sup_{t\in[0,1]}\|J(\ell+t(\ell'-\ell))\|_{\infty\to\infty}
-\|\ell-\ell'\|_\infty \le \tfrac12\|\ell-\ell'\|_\infty.
-\]
-\qedhere
+Consequently $|p'_j(t)|\le2p_j(t)(1-p_j(t))\|h\|_\infty
+\le\|h\|_\infty/2$. Integrate over the segment, then maximize over $j$.
+For $z=(0,0)$ and $h=(1,-1)$, $p_1(0)=p_2(0)=1/2$ and
+$p'_1(0)=1/2$. Since $\|h\|_\infty=1$, no smaller constant can
+bound the difference quotients as $t\downarrow0$.
 \end{proof}
+\begin{remark}
+The two equiprobable keys give a sharp differential test.
+The bound controls a single probability independently of the row width.
+\end{remark}
 
-\hypertarget{S4}{}\begin{theorem}[Bridge Theorem: Euclidean limit]\label{thm:bridge}
-Let $Q,K\in\R^{T\times 3}$ with $\|Q_i\|,\|K_j\|\le\varepsilon$ and
-$0<\varepsilon\le\varepsilon_0$, $\tau\ge\tau_{\min}>0$. Define rotors
-$R(Q_i),R(K_j)\in\Spin(3)$ and let
-$\|\cdot\|_{\infty,2}$ denote the max-row $\ell_2$ norm on sequences. Let GSM
-logits be $\ell^{\mathrm{GSM}}_{ij}=-(2\tau)^{-1}\dgeo(R(Q_i),R(K_j))^2$ and
-standard logits be $\ell^{\mathrm{std}}_{ij}=\tau^{-1}Q_i^\top K_j$. Then there
-exists a constant $C_{\mathrm{head}}$ depending only on $\tau_{\min}$ and
-$C_{\mathrm{geo}}$ such that
+\subsection{From probability errors to value errors}
+
+\hypertarget{S4}{}\begin{theorem}[Bridge theorem and value transfer]\label{thm:bridge}
+Suppose $\|q_i\|,\|k_j\|\le\varepsilon$, $\tau\ge\tau_{\min}>0$
+and $\|v_j\|\le V_{\max}$ on each common support. At $T=\tau$,
+with $C_{\mathrm{head}}=5/(2\tau_{\min})$,
+\begin{align*}
+ \|P^G(\tau)-P^E(\tau)\|_{\max}
+ &\le C_{\mathrm{head}}\varepsilon^2,\\
+ \Big\|\sum_{j\in I_i}(P^G_{ij}(\tau)-P^E_{ij}(\tau))v_j\Big\|
+ &\le 2V_{\max}C_{\mathrm{head}}\varepsilon^2.
+\end{align*}
+At $T=4\tau$, add $\|k_j\|^2/(2\tau)$ to each geometric logit,
+or leave it unchanged if key norms are equal within that row.
+The corresponding probability and value bounds are
+$4\varepsilon^4/\tau$ and $8V_{\max}\varepsilon^4/\tau$, respectively.
+
+For two stacks as in Section~\ref{sec:notation}, if each map discrepancy
+is at most $b_n=H_n\varepsilon^2$ on the compared inputs, then
 \[
-\|P^{\mathrm{GSM}}-P^{\mathrm{softmax}}\|_\infty \le C_{\mathrm{head}}\,
-\varepsilon^2,
+ \Delta_L\le C_{\mathrm{stack}}\varepsilon^2,\qquad
+ C_{\mathrm{stack}}=\sum_{n=1}^L A_n H_n .
 \]
-and for a depth-$L$ stack of Lipschitz layers, a constant
-$C_{\mathrm{stack}}$ such that
-\[
-\|\mathcal{F}_{\mathrm{RGAT}}-\mathcal{F}_{\mathrm{Transformer}}\|
-\le C_{\mathrm{stack}}\,\varepsilon^2,
-\]
-where each layer is $L_\ell$-Lipschitz with respect to
-$\|\cdot\|_{\infty,2}$ and $C_{\mathrm{stack}}=C_{\mathrm{head}}\prod_\ell L_\ell$.
 \end{theorem}
 \begin{proof}
-By Lemma~\ref{lem:small-angle}, for each $i,j$,
+\emph{A width-independent estimate.}
+Along the segment of S3 put $m(t)=\sum_j p_j(t)h_j$. The derivative
+is a weighted, centered perturbation. By Cauchy--Schwarz,
+\begin{align*}
+ \Big(\sum_j |p'_j(t)|\Big)^2
+ &=\Big(\sum_j p_j(t)|h_j-m(t)|\Big)^2\\
+ &\le \sum_j p_j(t)(h_j-m(t))^2\\
+ &=\sum_j p_j(t)h_j^2-m(t)^2\le\|h\|_\infty^2 .
+\end{align*}
+Integration gives $\|\sigma(z')-\sigma(z)\|_1\le\|h\|_\infty$.
+For fixed values, the triangle inequality therefore yields
 \[
-\dgeo(R(Q_i),R(K_j))^2 = 4\|Q_i-K_j\|^2 + O(\varepsilon^4).
+ \Big\|\sum_j(\sigma_j(z')-\sigma_j(z))v_j\Big\|
+ \le V_{\max}\|\sigma(z')-\sigma(z)\|_1
+ \le V_{\max}\|h\|_\infty.
 \]
-Expanding the square gives
-\[
-\|Q_i-K_j\|^2=\|Q_i\|^2+\|K_j\|^2-2Q_i^\top K_j.
-\]
-Substituting into the GSM logit yields
-\[
-\ell^{\mathrm{GSM}}_{ij}
-=\frac{1}{\tau}Q_i^\top K_j-\frac{1}{2\tau}\|K_j\|^2
- -\frac{1}{2\tau}\|Q_i\|^2+O(\varepsilon^4).
-\]
-For fixed $i$, the term $-\|Q_i\|^2/(2\tau)$ is constant across $j$ and cancels
-inside the row-wise softmax, so
-\[
-\|\ell^{\mathrm{GSM}}_{i\cdot}-\ell^{\mathrm{std}}_{i\cdot}\|_\infty
-\le C\varepsilon^2
-\]
-for a constant $C$ depending on $\tau_{\min}$, the metric choice, and the
-Lie-bracket bound encapsulated in $C_{\mathrm{geo}}$, as well as the bound
-$\max_j\|K_j\|^2\le \varepsilon^2$; the $O(\varepsilon^4)$ remainder is
-absorbed into $C\varepsilon^2$ for $\varepsilon\le 1$. Applying
-Lemma~\ref{lem:softmax-stability} row-wise gives
-\[
-\|P^{\mathrm{GSM}}-P^{\mathrm{softmax}}\|_\infty\le \tfrac12 C\varepsilon^2
-= C_{\mathrm{head}}\varepsilon^2.
-\]
-For a depth-$L$ stack of Lipschitz layers $F_\ell$ with constants $L_\ell$,
-the discrepancy propagates as
-\[
-\Delta_{L}\le \Big(\prod_{\ell=1}^L L_\ell\Big)\Delta_1,
-\]
-yielding the stated stack-level bound with
-$C_{\mathrm{stack}}=C_{\mathrm{head}}\prod_{\ell=1}^L L_\ell$. \qedhere
-\end{proof}
+The bound is independent of width because the probabilities sum to one.
 
-\hypertarget{S5}{}\begin{theorem}[GSM attention is a Markov diffusion operator]\label{thm:markov}
-Let $K_{ij}=\exp(-\dgeo(\mu_i,r_j)^2/(2\tau))$ and
-$P_{ij}=K_{ij}/\sum_k K_{ik}$. Then each row of $P$ is a probability
-distribution. For any value vectors $\{v_j\}$, the output
-$y_i=\sum_j P_{ij}v_j$ lies in the convex hull of $\{v_j\}$.
+\emph{Common and calibrated temperatures.}
+At $T=\tau$, the estimate $d_{ij}\le4\varepsilon$ from S2 and
+$|\langle q_i,k_j\rangle|\le\varepsilon^2$ give
+\[
+ |z^G_{ij}(\tau)-z^E_{ij}(\tau)|
+ \le(8+1)\varepsilon^2/\tau .
+\]
+Direct use of S3 would give the coefficient $9/(2\tau_{\min})$.
+We can improve it because every geometric logit lies in
+$[-8\varepsilon^2/\tau,0]$. Adding the common shift
+$4\varepsilon^2/\tau$ changes no probability and yields
+\[
+ \left|z^G_{ij}(\tau)+\frac{4\varepsilon^2}{\tau}-z^E_{ij}(\tau)\right|
+ \le\frac{(4+1)\varepsilon^2}{\tau}\le 2C_{\mathrm{head}}\varepsilon^2.
+\]
+Applying S3 and the value estimate to the centered row proves both bounds.
+
+For $T=4\tau$, expand the squared norm in the defect of
+Table~\ref{tab:notation} to obtain
+\[
+ z^G_{ij}(4\tau)+\frac{\|k_j\|^2}{2\tau}
+ =z^E_{ij}(\tau)-\frac{\|q_i\|^2}{2\tau}
+  -\frac{\mathcal R_{ij}}{8\tau}.
+\]
+A row constant cancels under normalization. Remove the query term,
+and observe that equal key norms also make the key adjustment constant.
+S2 bounds the remaining logit error by $64\varepsilon^4/(8\tau)$.
+S3 halves this bound for each probability. The value estimate
+multiplies it by $V_{\max}$ for the entire read.
+
+\emph{Stacking the maps.}
+Inserting the intermediate state $F_n(x'_{n-1})$ gives
+\[
+ \Delta_n\le\ell_n\Delta_{n-1}+H_n\varepsilon^2.
+\]
+With $\Delta_0=0$, iterating this inequality multiplies each $H_n$
+by the product $A_n$ of precisely the later gains. This proves the claim.
+\end{proof}
+\begin{remark}
+The row estimate reaches the value space without a factor counting keys.
+Additional operations within a layer enter through their own discrepancy
+and sensitivity bounds.
+\end{remark}
+
+\begin{counterexample}[Quadratic residual]\label{cex:bridge-factor}
+At common temperature the original unscaled Gaussian expansion need not
+have fourth-order remainder.
+\end{counterexample}
+\begin{proof}
+Let $q_i=0$, $k_1=0$, $k_2=t\mathbf i$ and $T=\tau=1$, with $0<t\le1$.
+The first key has logit zero in both formulas. The second lies at angle
+$2t$, giving log odds $-2t^2$ against the first key. The unscaled
+formula predicts $-t^2/2$.
+The difference $3t^2/2$ divided by $t^4$ diverges at zero.
+\end{proof}
+\begin{remark}A temperature mismatch already appears on a single axis. No choice of fourth-order constant can absorb this quadratic term.\end{remark}
+\begin{counterexample}[Repeated injection]\label{cex:bridge-stack}
+A product of layer constants alone cannot propagate fresh discrepancies.
+\end{counterexample}
+\begin{proof}
+Take $F(x)=x+1$, $G(x)=x$. Both are isometries with pointwise difference
+one, yet after two applications from zero the difference is two. Multiplying
+the first error by the product of the two constants gives only one.
+\end{proof}
+\begin{remark}Identical Lipschitz constants can coexist with repeated shifts. Every injection must therefore enter the stack estimate.\end{remark}
+
+\subsection{Exact finite-angle transfer}\label{sec:exact-transfer}
+The comparison in S4 permits a stronger conclusion when the entire
+defect is retained. For arbitrary finite generators and $T,\tau>0$, set
+\[
+ c_{ij}=\left(\frac4T-\frac1\tau\right)\langle q_i,k_j\rangle
+        -\frac{2\|k_j\|^2}{T}-\frac{\mathcal R_{ij}}{2T}.
+\]
+We prove Theorem~9 of the main article~\cite{main}. The correction
+$c_i$ transfers the Euclidean row to its geometric counterpart and is
+unique up to an additive constant.
+\begin{proof}
+Substitute $d_{ij}^2=4\|q_i-k_j\|^2+\mathcal R_{ij}$ and expand the square.
+At every radius this gives
+\begin{align*}
+ z^G_{ij}(T)
+ &=-\frac{2\|q_i-k_j\|^2}{T}-\frac{\mathcal R_{ij}}{2T}\\
+ &=z^E_{ij}(\tau)+c_{ij}-\frac{2\|q_i\|^2}{T},\\
+ P^G_i(T)&=\sigma(z^E_i(\tau)+c_i),\qquad
+ P^E_i(\tau)=\sigma(z^G_i(T)-c_i).
+\end{align*}
+Conversely, if a correction $a_i$ produces the same geometric probabilities,
+take log ratios for keys $j,k\in I_i$. The shared normalizer cancels,
+giving $a_{ij}-a_{ik}=c_{ij}-c_{ik}$. Thus the correction is unique up
+to a row constant, and the unmodified rows agree exactly when $c_i$ is
+constant.
+\end{proof}
+\begin{remark}
+At $T=4\tau$ unmodified equality requires precisely that
+$4\|k_j\|^2+\mathcal R_{ij}$ be independent of $j$.
+Evaluating the defect still requires pairwise geometric information.
+\end{remark}
+
+\section{Probability transport and sparse support}
+\hypertarget{S5}{}\begin{theorem}[Markov property of geometric softmax]\label{thm:markov}
+For $T>0$ and each nonempty $I_i$, the geometric row $P_i$ is a
+probability distribution. Its read $y_i$ lies in the convex hull of
+$\{v_j:j\in I_i\}$.
 \end{theorem}
 \begin{proof}
-For all $i,j$, $K_{ij}>0$ because it is an exponential of a real number.
-Therefore
+Set $W_{ij}=\exp(-d_{ij}^2/(2T))$ for $j\in I_i$. Each term is positive
+and finite. Thus the normalizer $Z_i=\sum_{j\in I_i}W_{ij}$ is positive
+and finite. In particular
 \[
-P_{ij}=\frac{K_{ij}}{\sum_k K_{ik}}\ge 0.
+ P_{ij}=W_{ij}/Z_i>0,\qquad
+ \sum_{j\in I_i}P_{ij}=\frac{\sum_{j\in I_i}W_{ij}}{Z_i}=1 .
 \]
-Summing over $j$ gives
-\[
-\sum_j P_{ij}=\frac{\sum_j K_{ij}}{\sum_k K_{ik}}=1,
-\]
-so each row is a probability distribution. Thus
-\[
-y_i=\sum_j P_{ij}v_j
-\]
-is a convex combination of the values and therefore lies in their convex hull.
-\qedhere
+The formula for $y_i$ in Section~\ref{sec:notation} is therefore a convex
+combination of the admitted values.
 \end{proof}
+\begin{remark}
+Each fixed row reads a barycentre of the supported values.
+On a common state set the matrix defines one step of discrete Markov diffusion.
+\end{remark}
 
 \hypertarget{S6}{}\begin{corollary}[Non-expansive bounds]\label{cor:nonexpansive}
-If $\|v_j\|\le V_{\max}$ for all $j$, then $\|y_i\|\le V_{\max}$ and
+For fixed $P$, if $\|v_j\|\le V_{\max}$ for all $j$, then $\|y_i\|\le V_{\max}$ and
 $\|y_i-y_i'\|\le \max_j\|v_j-v_j'\|$ for two value sets $\{v_j\},\{v_j'\}$.
 \end{corollary}
 \begin{proof}
@@ -346,94 +558,119 @@ Taking norms and using convexity,
 \]
 \qedhere
 \end{proof}
+\begin{remark}The stability applies to values at fixed routing probabilities. Variations of the routing map require their own derivative bound.\end{remark}
 
 \hypertarget{S7}{}\begin{lemma}[Exact truncation identity]\label{lem:trunc-id}
-Let $S_i$ be a candidate set for query $i$, define
-$p_i=\sum_{j\in S_i}P_{ij}$ and $\delta_i=1-p_i$. For $p_i>0$, define
-$\tilde{P}_{ij}=P_{ij}/p_i$ for $j\in S_i$ and
-$\mu_{S_i}=\sum_{j\in S_i}\tilde{P}_{ij}v_j$. For $\delta_i>0$, define the
-complement mean
-$\mu_{S_i^c}=\delta_i^{-1}\sum_{j\notin S_i}P_{ij}v_j$. Then
+Take a nonempty retained set $S_i\subseteq I_i$. If $\delta_i=0$,
+then $y_i=\widetilde y_i$. Otherwise let
+$\bar v_i^{\,c}=\delta_i^{-1}\sum_{j\in S_i^c}P_{ij}v_j$ denote the mean
+over omitted keys. The exact error is
 \[
-y_i-\tilde{y}_i=\delta_i(\mu_{S_i^c}-\mu_{S_i}),
+ y_i-\widetilde y_i=\delta_i(\bar v_i^{\,c}-\widetilde y_i).
 \]
-with the convention $y_i-\tilde{y}_i=0$ when $\delta_i=0$.
 \end{lemma}
 \begin{proof}
-Write the full output as
-\[
-y_i=\sum_{j\in S_i}P_{ij}v_j+\sum_{j\notin S_i}P_{ij}v_j
-=p_i\mu_{S_i}+\delta_i\mu_{S_i^c}.
-\]
-By definition, $\tilde{y}_i=\mu_{S_i}$. Therefore
-\[
-y_i-\tilde{y}_i=(p_i\mu_{S_i}+\delta_i\mu_{S_i^c})-\mu_{S_i}
-=\delta_i(\mu_{S_i^c}-\mu_{S_i}),
-\]
-which proves the identity. \qedhere
+Every omitted key has positive mass by S5. Thus $\delta_i=0$ implies
+$S_i=I_i$ and $p_i=1$. If $\delta_i>0$, split the sum over the two sets,
+\begin{align*}
+ y_i &=\sum_{j\in S_i}P_{ij}v_j+\sum_{j\in S_i^c}P_{ij}v_j\\
+     &=(1-\delta_i)\widetilde y_i+\delta_i\bar v_i^{\,c}.
+\end{align*}
+Subtracting $\widetilde y_i$ gives the stated identity.
 \end{proof}
+\begin{remark}
+The lost mass multiplies a difference of conditional means.
+A discarded set with the same mean as the retained set produces no error.
+\end{remark}
 
-\hypertarget{S8}{}\begin{corollary}[Truncation bound]\label{cor:trunc-bound}
-If $\|v_j\|\le V_{\max}$ for all $j$, then
+\hypertarget{S8}{}\begin{corollary}[Sharp truncation bound]\label{cor:trunc-bound}
+Under S7, if $\|v_j\|\le V_{\max}$ on $I_i$, then
 \[
-\|y_i-\tilde{y}_i\|\le 2V_{\max}\,\delta_i.
+ \|y_i-\widetilde y_i\|\le 2V_{\max}\delta_i .
 \]
+The coefficient two is optimal.
 \end{corollary}
 \begin{proof}
-By Lemma~\ref{lem:trunc-id},
+S7 gives equality at zero omitted mass. When $\delta_i>0$, both conditional
+means are convex combinations of the original values. S6 and S7 give
 \[
-\|y_i-\tilde{y}_i\|=\delta_i\|\mu_{S_i^c}-\mu_{S_i}\|.
+ \|y_i-\widetilde y_i\|
+ \le\delta_i(\|\bar v_i^{\,c}\|+\|\widetilde y_i\|)
+ \le 2V_{\max}\delta_i .
 \]
-Both $\mu_{S_i^c}$ and $\mu_{S_i}$ are convex combinations of values, so
-$\|\mu_{S_i^c}\|\le V_{\max}$ and $\|\mu_{S_i}\|\le V_{\max}$. Thus
-\[
-\|\mu_{S_i^c}-\mu_{S_i}\|\le \|\mu_{S_i^c}\|+\|\mu_{S_i}\|
-\le 2V_{\max}.
-\]
-Multiplying by $\delta_i$ yields the bound. \qedhere
+Fix $v$ of norm $V_{\max}>0$. Assign $-v$ to every retained key and
+$v$ to every omitted one. Then $\bar v_i^{\,c}-\widetilde y_i=2v$,
+so equality holds for every positive omitted mass.
 \end{proof}
+\begin{remark}
+Fewer keys need not mean less error, because the mass and the two means
+determine the discrepancy. This sharp bound uses no information about the
+values beyond their radius.
+\end{remark}
 
-\hypertarget{S9}{}\begin{theorem}[Gauge equivariance of GSM attention]\label{thm:gauge-equiv}
-Assume $\dgeo$ is the geodesic distance induced by the bi-invariant metric on
-$\Spin(3)$. Let $g\in\Spin(3)$ act on rotors by left multiplication. Define
+\paragraph{Combining score error and sparse restriction.}
+For logits $z,z'$ on $I_i$ with $\|z'-z\|_\infty\le\eta$, first perturb the
+scores and then restrict $z'$ to $S_i$. Inserting the full read under $z'$
+between these operations, S4 and S8 give
+\[
+ \Big\|\sum_{j\in I_i}\sigma_j(z)v_j
+   -\sum_{j\in S_i}\sigma_j(z'|_{S_i})v_j\Big\|
+ \le V_{\max}\eta
+   +2V_{\max}\Big(1-\sum_{j\in S_i}\sigma_j(z')\Big).
+\]
+Here the discarded mass belongs to the perturbed distribution. This
+distinction matters for sparse voxel octree RGAT (SVO-RGAT), where support
+selection and geometric score computation are separate operations.
+
+\hypertarget{S9}{}\begin{theorem}[Equivariance under a common gauge transformation]\label{thm:gauge-equiv}
+Fix the supports and the temperature. Let $g\in\Spin(3)$ act on rotors by left multiplication. Define
 transformed queries $\mu_i'=g\mu_i$ and keys $r_j'=gr_j$. Then
 $\dgeo(\mu_i',r_j')=\dgeo(\mu_i,r_j)$, and hence
 $P'_{ij}=P_{ij}$. If values transform linearly by an orthogonal representation
-$L(g)$ (so $\|L(g)v\|=\|v\|$), then
-$y_i' = L(g)y_i$.
+$U(g)$ (so $\|U(g)v\|=\|v\|$), then
+$y_i' = U(g)y_i$.
 \end{theorem}
 \begin{proof}
-Because $\Spin(3)$ acts by isometries on itself,
+Left multiplication by $g$ is real linear and preserves norms because
+$\|gq\|=\|g\|\|q\|=\|q\|$. Polarization therefore gives
+$\langle g\mu_i,gr_j\rangle=\langle\mu_i,r_j\rangle$. Thus
 \[
 \dgeo(g\mu_i,gr_j)=\dgeo(\mu_i,r_j).
 \]
 Therefore
 \[
-K'_{ij}=\exp\!\left(-\frac{\dgeo(g\mu_i,gr_j)^2}{2\tau}\right)
-       =\exp\!\left(-\frac{\dgeo(\mu_i,r_j)^2}{2\tau}\right)=K_{ij},
+W'_{ij}=\exp\!\left(-\frac{\dgeo(g\mu_i,gr_j)^2}{2T}\right)
+       =\exp\!\left(-\frac{\dgeo(\mu_i,r_j)^2}{2T}\right)=W_{ij},
 \]
 and the row normalization is identical, yielding $P'_{ij}=P_{ij}$. For values,
 \[
-y_i'=\sum_j P'_{ij}v_j'=\sum_j P_{ij}L(g)v_j=L(g)\sum_j P_{ij}v_j=L(g)y_i.
+y_i'=\sum_j P'_{ij}v_j'=\sum_j P_{ij}U(g)v_j=U(g)\sum_j P_{ij}v_j=U(g)y_i.
 \]
 \qedhere
 \end{proof}
+\begin{remark}
+Right multiplication by a common unit rotor also preserves norms and
+inner products, so the same calculation applies to a simultaneous change
+of frame on either side. Independent frame changes at different keys
+need not preserve the scores.
+\end{remark}
 
+\section{Alignment and ordered products}
 \hypertarget{S10}{}\begin{theorem}[Geodesic alignment gradient on $S^3$]\label{thm:geo-grad}
-Let $q,r\in S^3$ with $q\neq -r$, and choose the sign of $r$ so that
+Let $q,r\in S^3$ with $\langle q,r\rangle\ne0$, and choose the sign of $r$ so that
 $\langle q,r\rangle>0$. Define
 $f(q)=\tfrac12\dgeo(q,r)^2$ with $\dgeo(q,r)=2\arccos(\langle q,r\rangle)$.
 Then the Riemannian gradient satisfies
 \[
 \nabla_R f(q) = -4\,\Log_q(r),
 \]
-and the unique minimizers are $q=\pm r$.
+and the global minimizers of the sign-invariant energy are $q=\pm r$.
 \end{theorem}
 \begin{proof}
 We use the round metric induced by the embedding $S^3\subset\R^4$, so the
 Riemannian gradient is obtained by projecting the Euclidean gradient onto the
 tangent space.
-Let $s=\langle q,r\rangle\in(0,1]$ and $d=2\arccos(s)$, so
+For distinct aligned lifts let $s=\langle q,r\rangle\in(0,1)$ and $d=2\arccos(s)$, so
 $f(q)=\tfrac12 d^2$. By the chain rule,
 \[
 \frac{\partial f}{\partial q}= d\,\frac{\partial d}{\partial q}.
@@ -452,9 +689,9 @@ so
 \frac{\partial f}{\partial q}
   = -\frac{2d}{\sqrt{1-s^2}}\,r.
 \]
-The tangent projector on $S^3$ is $P_q=I-qq^\top$, hence
+The tangent projector on $S^3$ is $\Pi_q=I-qq^\top$, hence
 \[
-\nabla_R f(q)=P_q\frac{\partial f}{\partial q}
+\nabla_R f(q)=\Pi_q\frac{\partial f}{\partial q}
            = -\frac{2d}{\sqrt{1-s^2}}(r-sq).
 \]
 Because $\sin(d/2)=\sqrt{1-s^2}$, the log map on $S^3$ satisfies
@@ -465,94 +702,571 @@ Substituting yields
 \[
 \nabla_R f(q)= -\frac{2d}{\sin(d/2)}(r-sq) = -4\,\Log_q(r).
 \]
-The norm of $\Log_q(r)$ vanishes iff $q=\pm r$, hence these are the unique
-minimizers. The case $q=r$ follows by continuity. \qedhere
+At coincidence the energy in round normal coordinates is $2\|u\|^2$,
+with zero gradient. Finally the sign-invariant energy vanishes precisely
+when $|\langle q,r\rangle|=1$, which for unit vectors means $q=\pm r$.
 \end{proof}
+\begin{remark}The factor four is the derivative counterpart of the squared angular scale. At a projective tie the choice of lift becomes a substantive condition.\end{remark}
 
 \hypertarget{S11}{}\begin{corollary}[Structural learning as geodesic alignment]\label{cor:geo-align}
-For a single-target energy $f(q)=\tfrac12\dgeo(q,r)^2$, the negative gradient
-flow $\dot{q}=-\nabla_R f(q)$ moves $q$ along the geodesic toward $r$ (up to
-sign), so learning structurally aligns rotors by minimizing geodesic distance.
+For a single-target energy $f(q)=\tfrac12\dgeo(q,r)^2$, the negative
+gradient flow starting off the cut locus follows the shorter geodesic
+toward the aligned representative of $r$. For every $t\ge0$,
+\[
+ \dgeo(q(t),r)=e^{-4t}\dgeo(q(0),r),\qquad
+ f(q(t))=e^{-8t}f(q(0)).
+\]
 \end{corollary}
 \begin{proof}
-By Theorem~\ref{thm:geo-grad}, $\nabla_R f(q)$ is proportional to $\Log_q(r)$, which is the
-tangent vector of the unique minimal geodesic from $q$ to $r$ within the
-injectivity radius. Therefore the negative gradient flow follows that geodesic
-and converges to $q=\pm r$. \qedhere
+At coincidence use the constant solution. Otherwise choose the aligned
+lift and write $q(0)=r\cos a+n\sin a$, $0<a<\pi/2$, $n\perp r$, $\|n\|=1$.
+Put $b(t)=a e^{-4t}$ and $q(t)=r\cos b(t)+n\sin b(t)$.
+Differentiating gives $q'=4b(r\sin b-n\cos b)=4\Log_q(r)$,
+the required field by S10. This arc stays within the chart and converges
+to $r$. Its physical angle to $r$ is $2b(t)$, so squaring yields the
+energy law. Smoothness of the field in this chart gives uniqueness.
 \end{proof}
+\begin{remark}The exact trajectory isolates the contribution of the alignment field. This rate describes one target under continuous flow.\end{remark}
 
 \hypertarget{S12}{}\begin{lemma}[Iterated BCH accumulation]\label{lem:iter-bch}
-Let $u_1,\dots,u_L\in\R^3$ satisfy $\|u_\ell\|\le \varepsilon$ and assume
-$0<\varepsilon\le\varepsilon_0/L$ so that $L\varepsilon$ lies below the
-injectivity radius and $L\varepsilon\le 1$. Then there exists
-$w_L\in\R^3$ such that
-\[
-\exp(u_1)\exp(u_2)\cdots\exp(u_L)=\exp(w_L),
-\]
-and constants $C_1,C_2>0$ (depending only on the bi-invariant metric and
-Lie bracket constants) such
-that
-\[
-\Big\|w_L-\sum_{\ell=1}^L u_\ell-\frac12\sum_{1\le i<j\le L}[u_i,u_j]\Big\|
-\le C_1 L^3\varepsilon^3
-\quad\text{and}\quad
-\|w_L-\sum_{\ell=1}^L u_\ell\|\le C_2 L^2\varepsilon^2.
-\]
+Let $L\ge1$ and $\|u_n\|\le\varepsilon$ for each imaginary
+quaternion $u_n$, with $D=L\varepsilon\le\varepsilon_0$. Then the principal
+generator $w_L$ of $R(u_1)\cdots R(u_L)$ exists, and constants $C_1,C_2$
+depending only on the chosen chart satisfy
+\begin{align*}
+ \Big\|w_L-\sum_{n=1}^L u_n-\sum_{1\le i<j\le L}B(u_i,u_j)\Big\|
+ &\le C_1D^3,\\
+ \Big\|w_L-\sum_{n=1}^L u_n\Big\|&\le C_2D^2.
+\end{align*}
 \end{lemma}
 \begin{proof}
-For $L=2$, the BCH formula gives
-$\exp(u_1)\exp(u_2)=\exp(u_1+u_2+\tfrac12[u_1,u_2]+R_2)$ with
-$\|R_2\|\le C\varepsilon^3$. Assume the statement holds for $L$ with
-$\exp(u_1)\cdots\exp(u_L)=\exp(w_L)$ and $\|w_L\|\le L\varepsilon+C'L^2\varepsilon^2$.
-Applying BCH to $\exp(w_L)\exp(u_{L+1})$ yields
-\[
-\exp(w_L)\exp(u_{L+1})=\exp\!\left(w_L+u_{L+1}+\tfrac12[w_L,u_{L+1}]+R_{L+1}\right),
-\]
-with $\|R_{L+1}\|\le C\|w_L\|^3\le C L^3\varepsilon^3$. Expanding
-$[w_L,u_{L+1}]$ and collecting commutator terms adds
-$\tfrac12\sum_{i=1}^L [u_i,u_{L+1}]$ plus a remainder controlled by
-$O(L^3\varepsilon^3)$. Induction gives the stated bounds after absorbing
-constants; the second bound follows because $L\varepsilon\le 1$ so
-$L^3\varepsilon^3\le L^2\varepsilon^2$. \qedhere
-\end{proof}
+\emph{Local mixed remainder.}
+Write $\Phi(x,y)=\Log_1(R(x)R(y))$ and $E(x,y)=\Phi(x,y)-x-y-B(x,y)$.
+In the quaternion algebra, for $a=\|x\|+\|y\|$ near zero, expansion
+through degree two gives
+\begin{align*}
+ h=R(x)R(y)-1
+   &=x+y+\tfrac12x^2+xy+\tfrac12y^2+O(a^3),\\
+ \Phi(x,y)&=h-\tfrac12 h^2+O(a^3)\\
+ &=x+y+\tfrac12(xy-yx)+O(a^3).
+\end{align*}
+The logarithm expansion follows by inserting $h-\tfrac12 h^2$ into the
+exponential series and using its smooth inverse near $1$. Hence
+$D_1D_2E(0,0)=0$. The identities $\Phi(x,0)=x$ and $\Phi(0,y)=y$
+also give $E(x,0)=E(0,y)=0$ throughout the chart.
+Choose $C$ bounding the norm of the third differential on the compact
+set $a\le\varepsilon_0$. Integration along the radius gives
+$\|D_1D_2E(sx,ty)\|\le Ca$ for $s,t\in[0,1]$. Integrating on the rectangle
+and applying the two axis identities gives
+\begin{align*}
+ E(x,y)&=\int_0^1\!\int_0^1D_1D_2E(sx,ty)[x,y]\,ds\,dt,\\
+ \|E(x,y)\|&\le C\|x\|\|y\|(\|x\|+\|y\|).
+\end{align*}
 
-\hypertarget{S13}{}\begin{theorem}[Depth accumulates curvature]\label{thm:depth-curv}
-Let $u_1,\dots,u_L\in\R^3$ be small-angle generators with $\|u_\ell\|\le\varepsilon$
-and let $Q_L=\prod_{\ell=1}^L \exp(u_\ell)$. Then there exists $w_L$ such that
-$Q_L=\exp(w_L)$ and
+\emph{Uniform accumulation.}
+Take $w_0=0$ and $w_{j+1}=\Phi(w_j,u_{j+1})$. The triangle inequality
+for the round distance from the identity and translation invariance
+give $\|w_{j+1}\|\le\|w_j\|+\|u_{j+1}\|\le(j+1)\varepsilon$ by induction.
+Every composition stays in the chart. Exponentiation proves the product
+identity. Write $d_j=w_j-\sum_{i\le j}u_i$. Then
+\begin{align*}
+ d_{j+1}-d_j&=B(w_j,u_{j+1})+E(w_j,u_{j+1}),\\
+ \|d_{j+1}-d_j\|&\le KD\varepsilon+CD^2\varepsilon .
+\end{align*}
+As $D\le1$, summing at most $L$ increments gives
+$\|d_j\|\le(K+C)D^2$. Define $e_j=d_j-\sum_{i<k\le j}B(u_i,u_k)$.
+Subtracting the new pairs and using bilinearity yields
 \[
-w_L=\sum_{\ell=1}^L u_\ell + \frac12\sum_{1\le i<j\le L}[u_i,u_j]+R_L,
-\quad \|R_L\|\le C L^3\varepsilon^3.
+ e_{j+1}-e_j=B(d_j,u_{j+1})+E(w_j,u_{j+1}).
 \]
-Consequently, even when each step is small-angle (Euclidean regime), the
-composed motion includes commutator curvature of size $O(L^2\varepsilon^2)$.
+Its norm is at most $[K(K+C)+C]D^2\varepsilon$. Summing proves the bounds
+with $C_1=K(K+C)+C$ and $C_2=K+C$.
+\end{proof}
+\begin{remark}The mixed remainder charges each composition for the new increment. It prevents the accumulated prefix from being counted as a fresh cubic error.\end{remark}
+
+\hypertarget{S13}{}\begin{theorem}[Order dependence of accumulated rotations]\label{thm:depth-curv}
+Under the radius and generator bounds of S12 the product has generator
+\[
+ w_L=\sum_{\ell=1}^L u_\ell+\frac12\sum_{i<j}[u_i,u_j]+R_L,
+ \qquad \|R_L\|\le C_1 L^3\varepsilon^3 .
+\]
+The commutator correction has norm at most $K\binom L2\varepsilon^2$.
 \end{theorem}
 \begin{proof}
-The expansion is immediate from Lemma~\ref{lem:iter-bch}. The commutator sum
-is $O(L^2\varepsilon^2)$ because each $[u_i,u_j]$ is $O(\varepsilon^2)$ and
-there are $O(L^2)$ pairs. \qedhere
+Apply S12 and sum the bound $K\varepsilon^2$ over the $\binom L2$ ordered
+pairs. Exact cancellation is possible. For commuting increments the correction vanishes.
 \end{proof}
+\begin{remark}Ordering enters through the antisymmetric pair sum. Collinear generators remove that term at every depth.\end{remark}
+
+\begin{proposition}[Uniform quaternion generator]\label{prop:analytic-generator}
+There exist $\rho,K_*>0$, independent of depth and of the increments,
+with the following property. For imaginary quaternions $u_1,\ldots,u_L$
+satisfying $\|u_j\|\le\varepsilon$ and $D=L\varepsilon\le\rho$,
+there exists an imaginary quaternion $w$ such that
+\[
+ \exp w=\prod_{j=1}^L \exp u_j,\qquad
+ \|w\|\le4D,\qquad
+ \Big\|w-\sum_j u_j\Big\|\le19D^2 ,
+\]
+where the product is ordered from left to right. Moreover,
+\[
+ \Big\|w-\sum_j u_j-\frac12\sum_{i<j}(u_i u_j-u_j u_i)\Big\|
+ \le K_* D^3 .
+\]
+\end{proposition}
+\begin{proof}
+We give a second derivation of S12--S13 directly in the quaternion
+algebra. This route constructs the logarithm only once, after the full
+ordered product has been formed.
+
+\emph{Local estimates.}
+The constant $C_*$ below concerns the exponential series.
+Write $d(x)=\exp x-1-x$. The exponential power series in the real
+Banach algebra $\mathbb H$ gives constants $C_*,r>0$ such that
+\[
+ \|2d(x)-x^2\|\le C_*\|x\|^3\qquad(\|x\|<r)
+\]
+by the degree-two Taylor estimate~\cite{si-bch-series}.
+Shrink $r$ until $C_*r\le1$ and $r\le1/2$. Then
+\[
+ \|d(x)\|\le\tfrac12(1+C_*\|x\|)\|x\|^2\le\|x\|^2,\qquad
+ \tfrac12\|x\|\le\|\exp x-1\|\le2\|x\|.
+\]
+The derivative of the exponential at zero is the identity. By the
+inverse function theorem~\cite{si-bch-inverse}, the image of this ball
+contains a ball of radius $s>0$ around $1$. Set $\rho=\min(r,s)/4$.
+Thus every $q$ with $\|q-1\|<s$ has a logarithm $w$ satisfying the
+preceding estimates and $\|w\|\le2\|q-1\|$.
+
+\emph{Ordered defects.}
+In this proof all indexed capitals denote quaternion quantities.
+Let $P_j=\prod_{i=1}^j\exp u_i$, $S_j=\sum_{i=1}^j u_i$ and
+\[
+ Q_j=\sum_{i=1}^j (u_i^2+2S_{i-1}u_i),\qquad
+ D_j=P_j-1,\qquad E_j=D_j-S_j,\qquad F_j=2E_j-Q_j .
+\]
+The empty product is $1$ and every defect vanishes at $j=0$.
+Quaternion exponentials satisfy
+$\|\exp x\|=\exp(\operatorname{Re}x)$~\cite{si-bch-quaternion}.
+Consequently $\|P_j\|=1$ for every prefix. For each step set
+$x=u_{j+1}$ and retain the multiplication order:
+\begin{align*}
+ D_{j+1}-D_j &=P_j(\exp x-1),\\
+ E_{j+1}-E_j &=P_jd(x)+D_jx,\\
+ F_{j+1}-F_j &=P_j(2d(x)-x^2)+D_jx^2+2E_jx.
+\end{align*}
+The first line implies $\|D_j\|\le2j\varepsilon\le2D$.
+For a nonempty product, $\varepsilon\le D$, hence the second line
+bounds each increment by $\varepsilon^2+2D\varepsilon\le3D\varepsilon$.
+Summing yields $\|E_j\|\le3D^2$. In the third line the increment is
+bounded by
+\[
+ C_*\varepsilon^3+2D\varepsilon^2+6D^2\varepsilon
+ \le(C_*+8)D^2\varepsilon .
+\]
+It follows that $\|F_L\|\le(C_*+8)D^3$. These estimates include
+the empty product.
+
+\emph{Recovery of the generator.}
+Take $P=P_L$, $S=S_L$, $Q=Q_L$. Since $\|P-1\|\le2D<s$,
+choose the local logarithm $w$ above. Its norm is at most $4D$, and
+$1=\|P\|=\exp(\operatorname{Re}w)$ forces $\operatorname{Re}w=0$.
+Using $w-S=E_L-d(w)$ gives
+\[
+ \|w-S\|\le3D^2+16D^2=19D^2 .
+\]
+The order-sensitive identity
+$w^2-S^2=(w-S)w+S(w-S)$ and $\|S\|\le D$ imply
+$\|w^2-S^2\|\le95D^3$.
+Expanding $S^2$ in the two possible orders for each distinct pair
+shows that $Q-S^2=\sum_{i<j}(u_i u_j-u_j u_i)$. Therefore
+\[
+ 2(w-S)-(Q-S^2)=F_L-(2d(w)-w^2)-(w^2-S^2).
+\]
+The right side has norm at most
+$[(C_*+8)+64C_*+95]D^3$. Dividing by two gives $K_*=(65C_*+103)/2$.
+\end{proof}
+\begin{remark} Multiplicative unit norm prevents amplification of the
+local defects by the accumulated rotor. The same radius therefore
+controls every depth for which the total increment budget remains small.
+\end{remark}
 
 \hypertarget{S14}{}\begin{corollary}[Standard attention approximates rotor flow]\label{cor:std-rotor}
-Assume the Bridge Theorem hypotheses and that each layer operates in the
-small-angle regime with generators $u_\ell$. Then a depth-$L$ standard
-Transformer stack approximates the corresponding rotor flow with error
-$O(L\varepsilon^2)$ in attention weights (for uniformly bounded Lipschitz
-constants), while the effective generator
-includes commutator curvature as in Theorem~\ref{thm:depth-curv}.
+Under S4 and S12, suppose that $H_i\le H$ and every downstream product
+$\prod_{j=i+1}^L \ell_j\le M$, with $H,M$ independent of depth.
+Then $\Delta_L\le LMH\varepsilon^2$ for the compared outputs, while
+the effective rotor generator has the S13 expansion.
 \end{corollary}
 \begin{proof}
-By Theorem~\ref{thm:bridge}, each layer's GSM attention differs from standard
-attention by $O(\varepsilon^2)$. Accumulating over $L$ layers gives an
-$O(L\varepsilon^2)$ discrepancy when the layer Lipschitz constants are
-uniformly bounded. The effective rotor flow is the product of per-layer
-exponentials, whose
-generator expansion is given by Theorem~\ref{thm:depth-curv}. \qedhere
+Each summand of the S4 coefficient is at most $MH$.
+In particular fixed stochastic value mixing admits $M=1$ by S6.
+The generator estimate follows independently from S13.
 \end{proof}
+\begin{remark}Stable suffixes suffice to propagate the local approximation linearly. The next example tests whether bounded individual layers suffice.\end{remark}
+\begin{counterexample}[Expanding suffixes]\label{cex:depth-growth}
+Bounding each layer constant by two does not imply a depth-linear
+perturbation estimate.
+\end{counterexample}
+\begin{proof}
+Compare $x\mapsto2x$ and $x\mapsto2x+\varepsilon^2$ from zero.
+After $L$ layers the discrepancy is $(2^L-1)\varepsilon^2$,
+whose ratio to $L\varepsilon^2$ is unbounded even if
+$\varepsilon$ shrinks as $\varepsilon_0/L$. This refutes the inference from
+individual Lipschitz bounds alone.
+\end{proof}
+\begin{remark}A fixed upper bound on every layer permits exponential amplification. A sharp test must account for the full history of injections.\end{remark}
 
-\subsection*{Acknowledgements}
-We thank the Python community for the libraries and tooling that make this work practical, 
-and we extend special thanks to the Lean community for its culture of formal verification and collaborative proof development, 
-which has supported the correctness and clarity of our formalization.
 
+\begin{proposition}[Sharp gain and the criterion for linear growth]\label{prop:sharp-gain}
+Let $\ell_i,b_i\ge0$ for $1\le i\le L$. Among all nonnegative discrepancies
+starting at $\Delta_0=0$ and satisfying
+$\Delta_i\le \ell_i\Delta_{i-1}+b_i$, the least uniform upper bound is
+\[
+ \mathcal G_L=\sum_{i=1}^{L}b_i\prod_{j=i+1}^{L}\ell_j .
+\]
+For a family of stacks and a fixed $\Lambda\ge0$, the estimate
+$\Delta_L\le\Lambda L$ holds for all permitted trajectories exactly when
+$\mathcal G_L\le\Lambda L$ at every depth.
+\end{proposition}
+\begin{proof}
+Put $A_i=\prod_{j=i+1}^L \ell_j$, so $A_L=1$ and $A_{i-1}=\ell_i A_i$.
+The signed innovations satisfy
+\begin{align*}
+\sum_{i=1}^L A_i(\Delta_i-\ell_i\Delta_{i-1})
+ &=\sum_{i=1}^L(A_i\Delta_i-A_{i-1}\Delta_{i-1})\\
+ &= A_L\Delta_L-A_0\Delta_0=\Delta_L .
+\end{align*}
+Nonnegativity of $A_i$ bounds this sum by $\mathcal G_L$.
+Compare the scalar maps $x\mapsto \ell_i x$ and $x\mapsto \ell_i x+b_i$
+from zero. Their states are ordered by induction, and their discrepancy
+satisfies equality at each step. The same telescoping identity now yields
+$\Delta_L=\mathcal G_L$. Thus every uniform estimate must dominate $\mathcal G_L$, and
+the upper bound proves the converse.
+\end{proof}
+\begin{remark}
+A large suffix gain can coexist with a small local discrepancy.
+The exact budget tests this possibility without requiring every suffix to be bounded.
+\end{remark}
+
+\section{Interpretation}
+\subsection{Equality of operators}
+When two heads agree on every scalar value field, probing one key at a
+time recovers each probability. Conversely, equality of probabilities gives
+equality of reads for every vector field. A constant value field alone
+would hide any discrepancy between normalized rows. The finite-angle
+correction therefore solves an operator identification problem. Its
+uniqueness modulo a row constant is precisely the freedom left by normalization.
+
+\subsection{Sparse domains}
+SVO-RGAT is a sub-theory of canonical RGAT that develops its geometric
+operator into a more advanced engineering architecture. It organizes
+admissible keys spatially and permits a query to address a bounded subset.
+S4 and S8 separate two design decisions. Score calibration controls the
+error at a fixed support independently of its size. Restriction costs
+exactly the lost mass times the separation of conditional means. A
+small support is reliable whenever this product is small, even when the
+discarded mass itself is substantial. Replacing several values with a
+cell summary changes the field and requires an additional comparison.
+
+\paragraph{From one sparse read to a stack.}
+Consider the calibrated restriction in the main article~\cite{main}.
+At layer $n$ compare both maps at $x'_{n-1}$, with identical values of
+norm at most $V_{\max}$ on the full eligible support. Assume the only
+change is to replace the Euclidean read by the calibrated geometric
+read restricted to a subset. Write $m_n$ for an upper bound on the mass
+omitted from any calibrated row there. If the rest of the layer has
+Lipschitz gain $a_n$ in the read under the maximum row norm, S4 and S8
+give an admissible local budget
+\[
+ b_n=a_n V_{\max}(8\varepsilon^4/\tau+2m_n).
+\]
+Indeed, insert the unrestricted calibrated read between the two reads,
+apply the two bounds in that order, then multiply by $a_n$. From a
+shared initial state, Proposition~\ref{prop:sharp-gain} therefore gives
+\[
+ \Delta_L\le V_{\max}\sum_{n=1}^L A_n a_n
+       (8\varepsilon^4/\tau+2m_n).
+\]
+The local gain $a_n$ measures sensitivity to a change within layer $n$.
+The product $A_n$ begins at the next layer, so no gain is counted twice.
+
+\subsection{The role of depth}
+With $b_i=0$ the sharp error budget vanishes at any depth. With $b_i=b$ and
+$\ell_i=1$ it equals $Lb$. A contraction $\ell_i=\lambda<1$ instead gives
+$b(1-\lambda^L)/(1-\lambda)$, so bounded accumulation is possible even
+under repeated approximation. This growth law concerns errors in states.
+The pair sum in S13 concerns ordering in the rotation group and may
+vanish for an entirely different reason, namely commutation.
+
+\section{Conclusion}
+Rotor attention and dot-product attention agree on every value field
+exactly when their logits differ by a row constant on the admitted
+support. At finite angles the correction makes this condition explicit.
+At fixed $\tau>0$, setting $T=4\tau$ and compensating key length
+bounds the remaining discrepancy by a fourth-order term in the
+generator radius, independently of support size. The sharp gain
+then accounts for all later
+amplification of each local error. These conclusions leave two practical
+questions to the architecture, namely how to evaluate the geometric
+correction economically and how to choose a sparse support that preserves
+the conditional information needed by each query.
+
+
+\clearpage
+\appendix
+\section{Proofs accompanying the main article}\label{app:main-proofs}
+The main article~\cite{main} sketches the proofs of twelve theorems and two lemmas.
+Its Lemmas~3--4 are S2--S3. S4 proves Theorems~5 and~7, and
+Section~\ref{sec:exact-transfer} proves Theorem~9. The article's
+Counterexamples~6 and~14 are Counterexamples~\ref{cex:bridge-factor}
+and~\ref{cex:bridge-stack} here. The nine remaining proofs follow
+in article order. For a single row write $q$ for its generator, $k_j$ for the
+key generators and $I$ for the finite nonempty support. Write $x_j$
+for the Euclidean score at temperature $\tau$ and $g_j$ for its geometric
+counterpart at temperature $T$. In this appendix $b_j$ denotes the
+correction $c_{ij}$ of Section~3 with the query index suppressed.
+All comparisons use fixed supported keys unless specified otherwise.
+
+\subsection{Gaussian form of a dot-product row}\label{proof:gaussian}
+The Euclidean score is $x_j=\inner q{k_j}/\tau$ with $\tau>0$. We identify its two key-dependent factors.
+\begin{proof}
+Expanding the squared norm and isolating the mixed term gives
+\[
+ \frac{\inner q{k_j}}{\tau}
+ =-\frac{\norm{q-k_j}^2}{2\tau}
+   +\frac{\norm q^2}{2\tau}+\frac{\norm{k_j}^2}{2\tau}.
+\]
+For any constant $c$ and logit vector $z$,
+$\sigma_i(z+c\mathbf1)=e^ce^{z_i}/(e^c\sum_j e^{z_j})=\sigma_i(z)$.
+Remove the query term and exponentiate the remaining sum. If the key
+term is constant it can be removed by the same identity.
+\end{proof}
+\begin{remark}
+The key term depends only on the generator and can be computed before a query is presented. A unit rotor can have generators of many lengths, so normalizing the rotor leaves this term undetermined.
+\end{remark}
+
+\subsection{Spectrum and the stationary law}\label{proof:spectral}
+Let $P$ be a finite square stochastic matrix of positive entries. We give the eigenvalue bound over $\mathbb C$ and the uniqueness argument over the real probability simplex.
+\begin{proof}
+Row sums give $P\mathbf1=\mathbf1$. Let $Px=\lambda x$ with $x\ne0$
+and choose $i$ maximizing $|x_i|$. Then
+\[
+ |\lambda|\,|x_i|\leq\sum_jP_{ij}|x_j|\leq|x_i|,
+\]
+so division by the positive maximum proves the disk bound.
+The probability simplex is compact and invariant under $T=P^\top$.
+For distinct distributions $p,q$, the difference $z=p-q$ has positive
+and negative components. Strict positivity implies
+$|\sum_iP_{ij}z_i|<\sum_iP_{ij}|z_i|$ in each coordinate.
+Summing in $j$ gives $\norm{Tz}_1<\norm z_1$. Choose a minimizer $p$
+of the continuous residual $\norm{Tp-p}_1$ on the simplex.
+If $Tp\ne p$, the residual at $Tp$ would be strictly smaller.
+Thus $p$ is stationary. Two distinct fixed points would violate the
+same strict inequality.
+\end{proof}
+\begin{remark}
+Only the strict contraction of a signed difference used positivity of every entry. For example, the identity matrix preserves constants and satisfies the disk bound, yet fixes every distribution.
+\end{remark}
+
+\subsection{Identification of a row by its action}\label{proof:exact-row}
+For this argument $x,y$ are arbitrary finite real score rows. We compare equality of probabilities, equality up to a common score shift and equality of all scalar reads.
+\begin{proof}
+Write $Z(x)=\sum_j e^{x_j}>0$. Equality in coordinate $j$ gives
+$x_j-\log Z(x)=y_j-\log Z(y)$ after taking logarithms.
+Thus $c=\log Z(x)-\log Z(y)$ suffices. Conversely $e^c$ cancels
+in normalization. Equal weights give equal sums, and testing
+$V_j=\mathbf1_{\{j=i\}}$ recovers each weight.
+\end{proof}
+\begin{remark}
+One indicator can be omitted since the probabilities sum to one. The resulting $|I|-1$ independent observations have a counterpart in the anchored coordinates of Appendix~\ref{proof:exact-lift}.
+\end{remark}
+
+\subsection{Equality on a common axis}\label{proof:exact-axis}
+Let $\mu=R(q)$ and $r_j=R(k_j)$. Suppose $|\inner q{k_j}|=\norm q\norm{k_j}$ and $\norm{q-k_j}\le\pi/2$ for every $j$. Write $\mathcal R_j=\dgeo(\mu,r_j)^2-4\norm{q-k_j}^2$.
+\begin{proof}
+Put $a=\norm q$ and $s=\norm{k_j}$. If the inner product is $as$,
+the subtraction formula gives $\inner{\mu}{r_j}=\cos(a-s)$ and
+$\norm{q-k_j}=|a-s|$. If it is $-as$, the addition formula gives
+$\inner{\mu}{r_j}=\cos(a+s)$ and $\norm{q-k_j}=a+s$.
+The formulas agree when $as=0$. In either case the dot product is
+$\cos\norm{q-k_j}\geq0$. Applying $\arccos$ recovers the separation
+on the stated interval, so $\dgeo=2\norm{q-k_j}$. Thus the defect
+vanishes. At $T=4\tau$ the correction reduces to $b_j=-\norm{k_j}^2/(2\tau)$. If the lengths of the key generators agree, this shift is common to the row and the exact conversion in Section~3 proves equality.
+\end{proof}
+\begin{remark}
+The separation bound controls the choice of lift even when the generators themselves are large. Beyond $\pi/2$, the absolute value in the distance can replace the axial separation by its shorter representative.
+\end{remark}
+
+\subsection{An explicit lift on a finite support}\label{proof:exact-lift}
+Choose an anchor $a\in I$. We keep $x_i=\inner q{k_i}/\tau$ as the base score and append coordinates to the query and keys.
+\begin{proof}
+Let $J=I\setminus\{a\}$. Extend the query and each key by
+\[
+ Q=(q/\tau,(b_j-b_a)_{j\in J}),\quad
+ K_i=(k_i,(\mathbf1_{\{i=j\}})_{j\in J}).
+\]
+The extra dot product vanishes when $i=a$ and selects exactly
+$b_i-b_a$ otherwise. In both cases $\inner Q{K_i}=x_i+b_i-b_a$.
+Removing the common shift gives $\sigma(x+b)=\sigma(g)$.
+\end{proof}
+\begin{remark}
+The indicator vectors provide a single choice of key coordinates valid for every query on this support. A smaller family of corrections can admit a shorter basis, as the next proof shows.
+\end{remark}
+
+\subsection{Minimum shared correction width}\label{proof:minimum-width}
+Index any family of queries by $i$. Write $D_{ij}=b_{ij}-b_{ia}$, where $a$ is a fixed key on the shared support. By the exact conversion, $D_{ij}$ is the change of log odds relative to $a$. We seek the smallest additional width $d$ for scores $x_{ij}+\inner{u_i}{v_j}$, with the same $v_j$ for all queries.
+\begin{proof}
+By Appendix~\ref{proof:exact-row}, any such realization gives
+$\inner{u_i}{v_j}=b_{ij}+c_i$. Subtraction at $a$ yields
+\[
+ D_{ij}=\sum_{r=1}^d u_{ir}(v_{jr}-v_{ar}).
+\]
+Thus the $d$ functions $j\mapsto v_{jr}-v_{ar}$ span a space
+containing every row. Conversely, take a basis $f_1,\ldots,f_s$
+of the row space. Write $D_{ij}=\sum_r u_{ir}f_r(j)$ and set
+$v_{jr}=f_r(j)$. Then the extended score is $x_{ij}+b_{ij}-b_{ia}$,
+which gives the required law. This also covers $s=0$ by the empty sum.
+The minimum refers to the two laws alone, hence is independent of
+$a$. Each row vanishes at $a$, giving the asserted upper bound.
+\end{proof}
+\begin{remark}
+Replacing the anchor subtracts one selected entry from each component of a row. On the subspace vanishing at the old anchor this linear map is invertible by reanchoring there, so it preserves dimension.
+\end{remark}
+
+\subsection{Propagation with nonzero initial error}\label{proof:stack}
+Use zero-based layers as in the main article. In a common metric space take $x_{n+1}=F_n(x_n)$ and $y_{n+1}=G_n(y_n)$ with distance $\Delta_n$ at stage $n$. Assume $\Delta_0\le C_0\eps^2$, that $F_n$ has Lipschitz constant $\ell_n$, and that the two maps differ at $y_n$ by at most $\delta_n\eps^2$. Write
+\[
+ C_L=C_0\prod_{n=0}^{L-1}\ell_n+
+ \sum_{i=0}^{L-1}\delta_i\prod_{n=i+1}^{L-1}\ell_n .
+\]
+\begin{proof}
+Insert $F_n(y_n)$ between $F_n(x_n)$ and $G_n(y_n)$, where $x_n,y_n$
+are the two states. The triangle inequality gives
+\[
+ \Delta_{n+1}\leq\ell_n\Delta_n+\delta_n\eps^2
+ \leq(\ell_n C_n+\delta_n)\eps^2.
+\]
+The displayed formula equals $C_0$ at depth zero. Multiplying every
+term by $\ell_n$ appends that factor to each existing suffix product.
+Adding $\delta_n$ creates the new term with empty suffix, proving the
+formula by induction.
+\end{proof}
+\begin{remark}
+A layer with zero Lipschitz constant erases every earlier term, including the initial error. Its own discrepancy survives because its suffix begins at the next layer.
+\end{remark}
+
+\clearpage
+\subsection{Equality along a trajectory}\label{proof:exact-stack}
+Let $x_0=y_0$. At layer $n$ both systems use one map $A_n$ of the state and its family of attention rows. For each head and query $h$, assume the score difference $r_{nh}(x_n)-s_{nh}(x_n)$ is constant across the common keys.
+\begin{proof}
+The base case is given. If $x_n=y_n$, replace $y_n$ by $x_n$ in
+the second update. Appendix~\ref{proof:exact-row} then identifies
+every normalized row, so the two applications of $A_n$ have equal
+arguments. Their outputs agree, completing the induction.
+\end{proof}
+\begin{remark}
+The condition need only be tested along the first trajectory. The induction ensures that the second system never calls a map at an untested state.
+\end{remark}
+
+\subsection{The explicit cubic bound}\label{proof:depth-curv}
+In the zero-based convention let $f(x,y)=\Log_1(R(x)R(y))$, $D=L\eps\le\min(\rho,1)$ and $\norm{u_i}\le\eps$. Use the three bounds in the depth theorem of the main paper, with $B(x,y)=\tfrac12[x,y]$ and constants $K,C$. S12 proves the local hypotheses on a sufficiently small chart. Here we derive the stated coefficient even when the mixed remainder is bounded with the coarser factor $2D$.
+\begin{proof}
+Set $w_0=0$, $w_{n+1}=f(w_n,u_n)$ and $s_n=\sum_{i<n}u_i$.
+By induction $\norm{w_n}\leq n\eps$, so each successive pair stays
+inside the chart. The chart identity implies that $R(w_n)$ is the
+ordered product through the first $n$ factors. With $r_n$ the local
+remainder we have
+\[
+ w_{n+1}-s_{n+1}=w_n-s_n+B(w_n,u_n)+r_n,\qquad
+ \norm{r_n}\leq 2CD^2\eps.
+\]
+The case $L=0$ is immediate. Otherwise $\eps\leq D$. Each increment
+has norm at most $KD\eps+2CD^2\eps$, hence for every prefix
+$\norm{w_n-s_n}\leq (K+2C)D^2$. Subtracting the new pairwise terms
+$\sum_{i<n}B(u_i,u_n)=B(s_n,u_n)$ leaves the increment
+$B(w_n-s_n,u_n)+r_n$. Its norm is bounded by
+$(K(K+2C)+2C)D^2\eps$. Sum these bounds over the $L$ factors.
+\end{proof}
+\begin{remark}
+A local estimate proportional only to $D^3$ would charge that entire amount at every step. The mixed bound instead charges $D^2\eps$ per step, retaining cubic order after summation.
+\end{remark}
+
+\clearpage
+\section{Revision ledger}
+\small
+\begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Edition & Date & Contribution \\ \midrule
+v1 & February 6, 2026 & Original S1--S14 sequence, posted February 11, 2026.\\
+v2 & December 19, 2026 & Unique bracket scaling, exact finite-angle transfer,
+width-independent value transfer, sharp propagation and four retained counterexamples.
+Appendix~\ref{app:main-proofs} gathers the proofs of the main article, including
+the least width required by an exact family of corrections.\\
+\bottomrule
+\end{tabularx}
+
+The corrections retain the S1--S14 identifiers of the
+% Archived source: old_revisions/si_rgat/2026-02-06/si_rgat_v1.tex.
+\href{https://doi.org/10.5281/zenodo.18511210}{original supplement}~\cite{main}.
+The original SI recorded the Lean verification of S1--S14, including
+both parts of S4. The v0.1.2 release~\cite{joseph2026rgatsoftware}
+archives those proofs and the Python experiments. Release
+v0.2.0~\cite{rgatrevised} indexes the revised proofs and counterexamples
+by manuscript label in \texttt{revision2/RGAT.lean}.
+Appendix~A of the main article compares the formal statements with
+the printed claims.
+
+\paragraph{Bracket scale.}\label{rev:bracket-scale}
+The original $[u,v]=u\times v$ used rotation-vector units with a half-angle
+exponential. Counterexample~\ref{cex:bracket-scale} and
+Proposition~\ref{prop:bracket-scale} restore the factor two.
+Proposition~\ref{prop:unique-scale} shows that the chart fixes the coefficient uniquely.
+S12 now uses the mixed remainder estimate required for cubic accumulation.
+
+\paragraph{Bridge normalization.}\label{rev:bridge-factor}
+The printed derivation dropped a factor four in the squared-distance logit.
+Counterexample~\ref{cex:bridge-factor} rules out the claimed quartic remainder. S4 sharpens the common-temperature bound by centering logits,
+controls the read independently of width and proves fourth-order error
+for equal or compensated key norms at the matched scale.
+The finite-angle correction restores exact equality at every radius.
+
+\paragraph{Stack propagation.}\label{rev:bridge-stack}
+The printed product-only coefficient omitted subsequent error injections.
+Counterexample~\ref{cex:bridge-stack} exhibits the missing term.
+S4 propagates each local error through its own suffix.
+
+\paragraph{Depth dependence.}\label{rev:depth-growth}
+Uniform layer constants need not bound suffix products, as
+Counterexample~\ref{cex:depth-growth} demonstrates. S14 explicitly
+requires bounded amplification and local discrepancies.
+Proposition~\ref{prop:sharp-gain} gives the necessary and sufficient
+budget criterion for a uniform linear bound.
+
+\clearpage
+\begin{thebibliography}{9}
+\bibitem{main} Z. N. Joseph. \emph{Standard Attention as a Small-Angle Limit of Rotation-Based Transformers}. Version 2.
+Originally posted as \emph{Standard Attention as a Small-Angle Limit of Riemannian Geometric Algebra Transformers}, Research Square, February 11, 2026.
+\href{https://doi.org/10.21203/rs.3.rs-8811263/v1}{doi:10.21203/rs.3.rs-8811263/v1}.
+The original version is dated February 6, 2026. The companion article
+and this supplement were revised December 19, 2026.
+\bibitem{si-bch-series}
+The mathlib Community. \emph{Analytic functions and power series}.
+\href{https://github.com/leanprover-community/mathlib4/blob/8f9d9cff6bd728b17a24e163c9402775d9e6a365/Mathlib/Analysis/Analytic/Basic.lean\#L769}{Taylor remainder for a Banach-space power series}.
+\bibitem{si-bch-inverse}
+The mathlib Community. \emph{The exponential and the inverse function theorem}.
+\href{https://github.com/leanprover-community/mathlib4/blob/8f9d9cff6bd728b17a24e163c9402775d9e6a365/Mathlib/Analysis/SpecialFunctions/Exponential.lean\#L160}{Strict derivative of the exponential at zero}
+and \href{https://github.com/leanprover-community/mathlib4/blob/8f9d9cff6bd728b17a24e163c9402775d9e6a365/Mathlib/Analysis/Calculus/InverseFunctionTheorem/FDeriv.lean\#L151}{local surjectivity for invertible derivatives}.
+\bibitem{si-bch-quaternion}
+The mathlib Community. \emph{Quaternion exponential}.
+\href{https://github.com/leanprover-community/mathlib4/blob/8f9d9cff6bd728b17a24e163c9402775d9e6a365/Mathlib/Analysis/Normed/Algebra/QuaternionExponential.lean\#L137}{Norm of the quaternion exponential}.
+\bibitem{joseph2026rgatsoftware}
+Joseph, Z. N. \emph{RGAT: Riemannian Geometric-Algebra Transformers}.
+Lean proofs and Python experiments, v0.1.2. Zenodo (2026).
+\href{https://doi.org/10.5281/zenodo.18511210}{doi:10.5281/zenodo.18511210}.
+\bibitem{rgatrevised}
+Joseph, Z. N. \emph{RGAT: Riemannian Geometric-Algebra Transformers}.
+Revised Lean proofs, counterexamples and figure code, v0.2.0.
+Zenodo (2026), all versions.
+\href{https://doi.org/10.5281/zenodo.18475945}{doi:10.5281/zenodo.18475945}.
+\end{thebibliography}
 \end{document}

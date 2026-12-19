@@ -11,8 +11,20 @@ permissions:
 
 jobs:
   build:
+    name: Lean (${{ matrix.edition }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - edition: original
+            project: "."
+          - edition: revised
+            project: revision2
 
     steps:
       - uses: actions/checkout@v5
       - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: ${{ matrix.project }}
+          build: "true"

@@ -6,21 +6,27 @@
 \usepackage{amsthm}
 \usepackage{bm}
 \usepackage{graphicx}
+\graphicspath{{figures/rgat/}}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={Standard Attention as a Small-Angle Limit of Rotation-Based Transformers},pdfauthor={Zachary Nathan Joseph}}
 \usepackage{microtype}
 \usepackage{mathptmx}
 
-% Journal-style tuning (lightweight)
+% Two-column layout (lightweight)
 \setlength{\columnsep}{0.25in}
 \setlength{\parskip}{0.2em}
 \setlength{\parindent}{1em}
 \raggedbottom
 
-\title{Standard Attention as a Small-Angle Limit of Riemannian Geometric Algebra Transformers}
-\author{Zachary Nathan Joseph}
-\date{\today}
+\title{Standard Attention as a Small-Angle Limit\\of Rotation-Based Transformers\\[.45em]
+\fontsize{9}{11}\selectfont\textit{Original title}\\[.08em]
+Standard Attention as a Small-Angle Limit of Riemannian Geometric Algebra Transformers}
+\author{Zachary Nathan Joseph\\[.2em]
+\small\href{https://orcid.org/0009-0008-4177-958X}{ORCID 0009-0008-4177-958X}}
+\date{Version 2.0, December 19, 2026\\[.2em]
+\small Original version date: February 6, 2026\qquad Preprint posted: February 11, 2026}
 
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\Cl}{\mathrm{Cl}}
@@ -35,553 +41,1234 @@
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
 
+\usepackage{mathtools,needspace}
+\newcommand{\sinc}{\operatorname{sinc}}
+\newcommand{\eps}{\varepsilon}
+\theoremstyle{definition}\newtheorem{counterexample}[theorem]{Counterexample}
+\theoremstyle{remark}\newtheorem*{remark}{Remark}
+\AddToHook{env/remark/begin}{\interlinepenalty=10000}
+\newcommand{\proofsketch}[2]{%
+  \par\nopagebreak[4]\noindent\textit{Proof sketch.} #2%
+  \nobreak\hspace{.4em}{\small\textit{Full proof in SI}~\cite[#1]{si}.}\par}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Transformers implicitly assume a flat representational geometry: similarity is
-Euclidean, composition is linear, and attention is a softmax of dot products.
-We show that these operations arise as a degenerate limit of a curved geometric
-operator family on the rotor manifold $\Spin(3)$, realized in the Clifford
-algebra $\Cl(3,0)$. In the small-angle regime, geometric softmax reduces to
-classical dot-product attention; yet,
-at depth, many small-angle steps accumulate curvature through
-Baker--Campbell--Hausdorff commutators, providing a precise sense in which
-standard Transformers approximate rotor dynamics. The paper focuses on this
-mathematical discovery and its structural implications for interpretability; 
-performance studies are a separate empirical program.
+We introduce the \emph{Riemannian Geometric Algebra Transformer}
+(RGAT), a Riemannian operator theory for machine learning.
+On any common finite support we convert dot-product
+attention on vectors exactly into geodesic attention on the rotations
+they generate. The correction separates rotation scale,
+key norm and a signed geometric defect. Its variation across keys
+characterizes precisely when unmodified heads coincide. Across queries,
+the rank of the change in log odds gives the least number of additional
+coordinates needed for exact transfer at fixed base scores. Along a common
+axis, the calibrated heads can agree at finite angles even with
+nonuniform attention. At fixed temperature the error from omitting
+the defect after calibration is at most fourth order in the chart
+radius. We distinguish propagation of
+such errors through a stack from the ordered Lie brackets that record
+changes of rotation axis at depth.
 \end{abstract}
 
-\section*{Main}
-\textbf{Thesis.} Standard Transformer attention is a flat limit of a
-Riemannian operator family. The key move is to lift similarity from dot
-products to intrinsic geodesic distance on $\Spin(3)$; attention then becomes
-heat-kernel diffusion, and composition becomes group multiplication. The
-resulting Riemannian Geometric Algebra Transformer (RGAT) does not merely
-reparameterize attention; it identifies the curved operator calculus of which
-standard attention is a special case. This paper isolates that geometric
-relationship and its consequences for how Transformers learn structurally
-\cite{vaswani2017attention,coifman2006diffusion}.
+\section*{Main}\label{sec:introduction}
+Two attention heads can return the same vector while attending to
+different keys. Redistributing probability between keys with identical
+values leaves the output unchanged. Could a change in the geometry
+of attention remain invisible \emph{whatever values the network learns}?
 
-\textbf{Euclidean attention as a (biased) Gaussian kernel.}
-For standard attention with queries $q_i$ and keys $k_j$, the logits satisfy the exact identity
-\begin{equation}
-\frac{1}{\tau}\,q_i^\top k_j
-= -\frac{1}{2\tau}\,\|q_i-k_j\|^2
-+ \frac{1}{2\tau}\,\|q_i\|^2
-+ \frac{1}{2\tau}\,\|k_j\|^2 .
-\end{equation}
-Row-wise softmax over $j$ eliminates the $\|q_i\|^2$ term (it is constant in $j$), hence
-\begin{equation}
-\alpha_{ij}
-\;\propto\;
-\exp\!\left(-\frac{1}{2\tau}\,\|q_i-k_j\|^2\right)
-\;\exp\!\left(\frac{1}{2\tau}\,\|k_j\|^2\right).
-\end{equation}
-Therefore, standard attention is a \emph{Gaussian RBF} in the Euclidean distance $\|q_i-k_j\|$,
-\emph{modulated by a key-dependent factor} $\exp(\|k_j\|^2/(2\tau))$ (equivalently, a key-dependent
-logit bias $b_j := \|k_j\|^2/(2\tau)$).
-In particular, if key norms are fixed/normalized so that $\|k_j\|^2$ is constant across $j$, then the
-modulation cancels under softmax and the attention weights reduce to a \emph{pure} Gaussian kernel:
-$\alpha_{ij}\propto\exp(-\|q_i-k_j\|^2/(2\tau))$ \cite{vaswani2017attention}.
+We introduce the \emph{Riemannian Geometric Algebra Transformer}
+(RGAT) as a Riemannian operator theory for machine learning.
+Its starting point is the familiar attention head~\cite{vaswani2017attention}.
+Fix a query and its keys. The head is now a linear operator on
+values, and its coefficients are the attention probabilities.
+Requiring equality for every assignment of values makes the
+question precise. Give one key the value one and all others zero.
+The output is exactly the probability assigned to that key.
 
-\textbf{Geometric softmax (GSM) attention.} We define GSM as the geometric
-diffusion family with logits and row-normalized weights
-\begin{equation}
-  \ell^{\mathrm{GSM}}_{ij}=-(2\tau_h)^{-1}\dgeo(\mu_i,r_j)^2,\qquad
-  P_{ij}=\frac{\exp(\ell^{\mathrm{GSM}}_{ij})}{\sum_k\exp(\ell^{\mathrm{GSM}}_{ik})}.
-\end{equation}
-Dot-product attention is the Euclidean tangent approximation of this broader
-family: in normal coordinates, $\dgeo(\mu_i,r_j)^2$ reduces to $\|\mu_i-r_j\|^2$
-and the GSM kernel reduces to the Euclidean Gaussian (SI Theorem~S4).
+For readers who usually encounter a new Transformer through its
+architecture, the order of inquiry here may seem unusual. An
+architectural ablation asks how replacing a head affects a trained
+network on a task. Training can change the very representations
+on which the heads act. We ask a question that such a comparison
+leaves open. Given the same queries and keys, when does changing
+the geometry give the learner a different way to transport
+information, and when does it merely change the coordinates?
 
-\textbf{Geometric setting.} We work in the Clifford algebra $\Cl(3,0)$ with
-basis $\{1,e_1,e_2,e_3,e_{12},e_{23},e_{31},e_{123}\}$ and relations
-$e_i e_j + e_j e_i = 2\delta_{ij}$. The even subalgebra $\Cl^+(3,0)$ is
-isomorphic to the quaternions and parameterizes the rotor group $\Spin(3)$. A
-rotor $q\in\Spin(3)$ is a unit quaternion, defined up to sign ($q\sim -q$). We
-use the sign-invariant similarity
-\begin{equation}
-  s(q,k)=|\inner{q,k}|\in[0,1],
-\end{equation}
-with geodesic distance
-\begin{equation}
-  \dgeo(q,k)=2\arccos(s(q,k)).
-\end{equation}
-The principal log map $\Log$ is defined away from the cut locus, so
-$\dgeo(q,k)=2\|\Log(q^*k)\|$. We use the bi-invariant metric induced by the
-round embedding $S^3\subset\R^4$; sign invariance is formalized in SI
-Lemma~S1.
+We have deliberately written this as a paper in pure mathematics.
+The gain from asking for an identity on \emph{every} value field
+is that a question about geometry becomes a question about
+expressive capacity. For a family of queries on shared keys, form
+the matrix of changes in log odds relative to one key. Its rank
+counts exactly how many extra coordinates a fixed dot-product
+head needs to reproduce the geometric probabilities. A rank
+factorization supplies the coordinates themselves.
 
-\textbf{Why $\Spin(3)$.} Among compact Lie groups, $\Spin(3)\cong\mathrm{SU}(2)$
-is the minimal non-abelian instance, and it already captures non-commutative
-composition and curvature. It is therefore the smallest setting in which
-rotor-valued attention is genuinely different from Euclidean linear algebra,
-while retaining explicit formulas and a closed-form geodesic distance. Higher
-dimensional choices $\Spin(n)$ or product groups (e.g., $\Spin(3)^m$) follow the
-same constructions: replace the rotor algebra, keep sign-invariant distances,
-and apply the same diffusion kernel and normalization. The generalization is
-structural rather than algorithmic, and requires no conceptual change to the
-operator definition.
+\textbf{From vectors to rotations.} The query, keys, values and
+softmax retain their usual roles. The new choice is how to measure
+separation. Regard each three-dimensional query or key as a
+generator of a rotation. The Riemannian distance is the length
+of a shortest path between orientations. The resulting angle
+determines how strongly the head weights each value. The same
+rotations can also be composed across layers, where their order
+matters even though pairwise distance is symmetric.
 
-\textbf{Rotor subspace and normalization.} A multivector in $\Cl(3,0)$ has eight
-components; the rotor subspace is the scalar+bivector part. Denoting a
-multivector by $x=(x_0,x_1,\dots,x_7)$, the rotor projection is
-\begin{equation}
-  P_{\mathrm{rot}}(x)=\frac{(x_0,x_4,x_5,x_6)}{\|(x_0,x_4,x_5,x_6)\|},
-\end{equation}
-which enforces the unit-sphere constraint. This is the geometric locus on
-which GSM distances are defined; any linear mixing is followed by normalization
-to keep representations on the manifold.
+Our thesis is that standard attention arises as a flat limit of
+this family. The comparison turns on two details. Completing the
+square in a dot product exposes a bias toward longer keys. Passing
+from a generator to its rotation doubles the angle in the local
+coordinates used here. Matching both effects gives a fourth-order
+error bound at fixed temperature. Retaining the full geometric
+correction gives equality even at finite angles. We compare
+corresponding heads on common support. An arbitrary trained head
+need not admit a three-dimensional realization.
 
-\textbf{Double cover and sign invariance.} The map $\Spin(3)\to\SO(3)$ is a
-double cover: $q$ and $-q$ represent the same rotation. Any physically
-meaningful distance must therefore be invariant under $q\mapsto -q$. The
-sign-invariant similarity $s(q,k)=|\inner{q,k}|$ and the corresponding distance
-$\dgeo(q,k)=2\arccos(s(q,k))$ are exactly the quantities that descend to
-$\SO(3)$. This removes spurious antipodal distinctions and ensures that the
-geometric kernel is well-defined on the rotation group.
+We formalized all fourteen results S1--S14 of the first
+edition in Lean~\cite{joseph2026rgatsoftware}. The original article
+listed the Lean artifacts. The Supplementary Information (SI)
+documented the verification. Appendix~A compares the formal and printed
+arguments. Each sketch below cites the full proof in the revised
+SI~\cite{si}.
 
-\textbf{Bivectors as generators.} The Lie algebra of $\Spin(3)$ is spanned by
-bivectors in $\Cl(3,0)$; these encode oriented rotation planes. If $B$ is a
-unit bivector, then $\exp(\theta B/2)=\cos(\theta/2)+B\sin(\theta/2)$ is a
-rotor of angle $\theta$. Thus the exponential map identifies the Lie algebra
-with infinitesimal rotation generators, and the log map recovers these
-generators from finite rotors. This identification is the geometric substrate
-of the small-angle regime: near the identity, the rotor manifold is well
-approximated by its bivector Lie algebra.
-\textbf{Grades and invariants.} A multivector decomposes into grades
-(scalar, vector, bivector, trivector). The even grades form a subalgebra that
-is closed under multiplication, and the rotor constraint selects a unit sphere
-within this subalgebra. This structure makes $\Spin(3)$ a natural state space
-for rotationally equivariant operators: distances and diffusion weights depend
-only on even-grade components, while odd grades can be interpreted as auxiliary
-features transported by the same group action.
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 3pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 3pt}
+\Needspace{6\baselineskip}
+\textbf{Notation.}\label{sec:notation}
+A query $q$ and keys $k_j$ are generators in $\R^3$ with Euclidean
+inner product and norm. On a finite nonempty support $I$ write
+$\sigma_i(z)=e^{z_i}/\sum_{j\in I}e^{z_j}$. Temperature $\tau$ is
+positive, $\tau_0$ denotes a positive lower bound and $\eps$ bounds the
+generator radii. The transported values $V_j$ belong to a normed
+vector space.
 
-\textbf{Clifford action and orthogonality.} A unit rotor $q$ acts on
-$\Cl(3,0)$ by left multiplication, inducing a linear map
-$L(q):\R^8\to\R^8$. Because $q$ is unit, this action is orthogonal:
-$L(q)^\top L(q)=I$. On vectors $x\in\R^3\subset\Cl(3,0)$, the conjugation
-$x\mapsto qxq^*$ produces a proper rotation in $\SO(3)$, and the double cover
-$q\sim -q$ acts identically. This provides a concrete geometric realization of
-the group action underlying RGAT’s operator family, and explains why sign
-invariance is essential for geometric distances.
-
-\textbf{Lie-group geometry and domain of validity.} Rotors form a compact Lie
-group; the exponential map is globally defined but the principal logarithm is
-unique only away from the cut locus $\{-1\}$. Consequently, all small-angle
-expansions are performed within the injectivity radius so that $\Log$ is
-well-defined. This domain is not a technicality: it specifies the region in
-which standard attention is a faithful Euclidean shadow of the curved
-operator, and it delineates when curvature begins to dominate. The SI states
-all bounds with this domain explicitly.
-In practice, a consistent sign choice and avoidance of antipodal pairs keeps
-rotors away from the cut locus; optional angle or temperature clipping can
-enforce this regime during analysis \cite{hall2015lie}.
-
-\textbf{Geometric operators.} Attention becomes heat-kernel diffusion on
-$\Spin(3)$. Given predicted rotors $\mu_i$ and key rotors $r_j$, define
-\begin{equation}
-  K_{ij}=\exp\left(-\frac{\dgeo(\mu_i,r_j)^2}{2\tau_h}\right),\qquad
-  P_{ij}=\frac{K_{ij}}{\sum_k K_{ik}},
-\end{equation}
-which is a row-stochastic Markov operator (SI Theorem~S5). This endows
-attention with a diffusion interpretation: each query induces a probability
-measure on $\Spin(3)$ concentrated near geodesically close keys. For bounded
-values, the operator is non-expansive (SI Corollary~S6), a stability property
-of diffusion on compact manifolds.
-
-\textbf{Operator-theoretic framing.} In continuous form, attention is an
-integral operator with kernel $K(\mu,r)$ acting on a vector-valued field
-$v(r)$; in discrete form it is the Markov matrix $P$. Geometrically, $P$ is a
-finite approximation to the heat semigroup on $\Spin(3)$, with bandwidth
-parameter $\tau_h$ controlling the diffusion scale. This connects attention to
-classical diffusion geometry: the kernel approximates a Laplace--Beltrami operator
-up to normalization, and the resulting diffusion distances can be interpreted
-as intrinsic geometric similarity. RGAT therefore embeds attention in the
-operator calculus of compact Lie groups rather than in linear Euclidean space
-\cite{coifman2006diffusion}.
-
-\textbf{Heat equation viewpoint.} Let $u(t,\cdot)$ solve the heat equation
-$\partial_t u = \Delta u$ on $\Spin(3)$ with Laplace--Beltrami operator
-$\Delta$. The solution is $u(t,\cdot)=e^{t\Delta}u(0,\cdot)$, a diffusion
-semigroup whose kernel is the heat kernel. GSM implements a single discrete
-time step of this diffusion, replacing continuous integration by a finite
-kernel evaluation over keys. This framing aligns attention with a fundamental
-geometric PDE, making the operator’s stability and locality properties
-mathematically transparent \cite{berline1992heat}.
-
-\textbf{Heat-kernel asymptotics.} On compact Riemannian manifolds the heat
-kernel admits a short-time Gaussian asymptotic in normal coordinates. Thus, for
-small $\tau_h$, the kernel concentrates along geodesics and locally resembles
-the Euclidean Gaussian in the tangent space. This fact underlies the bridge to
-dot-product attention: the diffusion is locally Euclidean in the small-angle
-regime, but globally governed by curvature. The SI formalizes the resulting
-logit expansion and its stability under softmax (Lemmas~S2--S3)
-\cite{berline1992heat}.
-
-\textbf{Normalization and row-wise constants.} Both Euclidean attention and GSM
-produce a row-stochastic operator after normalization. Because row-wise
-softmax is invariant to additive constants, any query-dependent bias in the
-logits cancels. This is the algebraic reason the Gaussian form of standard
-attention coincides with a Euclidean heat kernel up to a constant, and it is
-precisely the mechanism exploited in the Bridge Theorem. The SI gives the
-explicit expansion showing that the only nonconstant correction terms are
-$O(\varepsilon^2)$ in the small-angle regime.
-
-\textbf{Spectral viewpoint.} Because $P$ is row-stochastic and derived from a
-positive kernel, its spectrum lies in the unit disk. The right eigenvector at
-$\lambda=1$ is the constant vector $\mathbf{1}$ ($P\mathbf{1}=\mathbf{1}$), and
-the left eigenvector at $\lambda=1$ is a stationary distribution; strict
-positivity of the kernel implies uniqueness in the finite-key setting. This
-provides a spectral notion of diffusion time and mixing:
-the leading eigenmodes capture low-frequency structure on $\Spin(3)$, while the
-spectral gap controls the decay of high-frequency components. In this view,
-attention weights encode a geometry-dependent low-pass filter, and the operator
-family varies continuously with the rotor field.
-
-\textbf{Composition and helical flow.} The rotor group admits an axis-angle
-form
-\begin{equation}
-  R(\theta,B)=\cos(\theta/2)+B\sin(\theta/2),\qquad B^2=-1,
-\end{equation}
-so composition along a fixed bivector plane adds phase:
-$R(\theta_1,B)R(\theta_2,B)=R(\theta_1+\theta_2,B)$. This induces helical
-trajectories on $\Spin(3)$ when stacked across layers, providing a geometric
-interpretation of deep composition as a structured rotational flow. In this
-language, attention is diffusion on a rotating frame bundle.
-
-\textbf{Euclidean limit (Bridge Theorem).} Write $q=\exp(u)$ and $k=\exp(v)$
-with $\|u\|,\|v\|=O(\varepsilon)$ below the injectivity radius. Then
-\begin{equation}
-  \dgeo(q,k)^2=4\|u-v\|^2+O(\varepsilon^4)
-  \quad\text{(SI Lemma~S2)},
-\end{equation}
-and the GSM logit expands as
-\begin{equation}
-  \ell_{\mathrm{GSM}}(u,v)=\frac{1}{\tau}u^\top v-\frac{1}{2\tau}\|v\|^2+C_i
-  +O(\varepsilon^2).
-\end{equation}
-where $C_i$ is constant in $j$ within row $i$ (query-dependent) and cancels in
-row-wise softmax. Therefore, row-wise softmax matches dot-product attention to $O(\varepsilon^2)$
-under bounded logits (SI Lemmas~S2--S3 and SI Theorem~S4). This is the precise
-sense in which standard attention is a geometry-collapsed limit of heat-kernel
-attention. The BCH series controls the small-angle regime and requires the
-relative rotation to remain away from the cut locus; we explicitly maintain
-this domain throughout the SI.
-
-\textbf{Bridge Theorem (statement).} Let $Q,K\in\R^{T\times 3}$ with
-$\|Q_i\|,\|K_j\|\le\varepsilon\le\varepsilon_0<\pi$ and $\tau\ge\tau_{\min}>0$.
-Define $R(u):=\exp(u)$ (the rotor map from Lie-algebra coordinates), and
-\begin{equation}
-  \ell_{ij}^{\mathrm{GSM}}=-(2\tau)^{-1}\dgeo(R(Q_i),R(K_j))^2,\qquad
-  \ell_{ij}^{\mathrm{std}}=\tau^{-1}Q_i^\top K_j.
-\end{equation}
-Then there exists $C_{\mathrm{head}}$ such that
-\begin{equation}
-  \|P^{\mathrm{GSM}}-P^{\mathrm{softmax}}\|_\infty \le C_{\mathrm{head}}\varepsilon^2,
-\end{equation}
-and under $L$ Lipschitz layers with constants $L_\ell$, there exists
-$C_{\mathrm{stack}}=C_{\mathrm{head}}\prod_\ell L_\ell$ such that
-\begin{equation}
-  \|\mathcal{F}_{\mathrm{RGAT}}-\mathcal{F}_{\mathrm{Transformer}}\|_{\infty,2}
-  \le C_{\mathrm{stack}}\varepsilon^2.
-\end{equation}
-The norms and Lipschitz constants are defined in the SI (max-row $\ell_2$ on
-sequences); this is the rigorous content of the Euclidean limit (SI
-Theorem~S4).
-\textit{Clarification (depth scaling).}
-The product-form $C_{\text{stack}}=C_{\text{head}}\prod_{\ell=1}^L L_\ell$ is a worst-case composition bound; in our setting the \emph{value-mixing} 
-map $v\mapsto Pv$ is row-stochastic (SI Thm.~S5) and hence $1$-Lipschitz in $\|\cdot\|_{\infty,2}$ (SI Cor.~S6),
-so layerwise $O(\varepsilon^2)$ kernel errors accumulate at most linearly, yielding $O(L\varepsilon^2)$ (SI Cor.~S14). 
-
-
-\textbf{Depth accumulates curvature.} The Euclidean limit is not the end of the
-story. Repeated composition of small-angle steps yields curvature through BCH
-commutators. For generators $u_\ell$ with $\|u_\ell\|\le\varepsilon$, the product
-$\prod_{\ell=1}^L\exp(u_\ell)=\exp(w_L)$ satisfies
-\begin{equation}
-  w_L=\sum_{\ell=1}^L u_\ell + \frac12\sum_{i<j}[u_i,u_j] + R_L,
-\end{equation}
-with $\|R_L\|\le C L^3\varepsilon^3$ (SI Lemma~S12 and Theorem~S13). Thus a
-standard Transformer can be interpreted as using many small-angle steps to
-approximate rotor dynamics; the commutator sum is the precise curvature that
-accumulates with depth. SI Corollary~S14 formalizes the approximation of rotor
-flow by standard attention under uniformly bounded Lipschitz constants. This is
-an intrinsically geometric statement about deep composition.
-
-\textbf{Depth Accumulation (statement).} Let $u_1,\dots,u_L\in\R^3$ satisfy
-$\|u_\ell\|\le\varepsilon$, with $L\varepsilon$ below the injectivity radius and
-$L\varepsilon\le 1$.
-Then there exists $w_L$ such that
+\phantomsection\label{sec:gaussian}
+\begin{theorem}[Euclidean attention as a (biased) Gaussian kernel]\label{thm:gaussian}
+A dot-product row assigns to $k_j$ a weight proportional to
 \[
-\prod_{\ell=1}^L\exp(u_\ell)=\exp(w_L)
+ \exp\!\left(-\frac{\norm{q-k_j}^2}{2\tau}\right)
+ \exp\!\left(\frac{\norm{k_j}^2}{2\tau}\right).
 \]
-and
-\begin{equation}
-  w_L=\sum_{\ell=1}^L u_\ell + \frac12\sum_{i<j}[u_i,u_j] + R_L,
-  \quad \|R_L\|\le C L^3\varepsilon^3.
+If all keys have the same norm, only the first factor is needed.
+\end{theorem}
+\proofsketch{Appendix A.1}{%
+Recover the mixed term from the separation,
+\[
+ 2\inner q{k_j}=\norm q^2+\norm{k_j}^2-\norm{q-k_j}^2.
+\]
+Divide by $2\tau$ and exponentiate. Normalization cancels the
+query factor and, for equal lengths, the key factor.}
+
+Unit rotors need not have generators of equal length. The
+choice of coordinates thus matters even for a normalized head.
+
+\textbf{Geometric setting.} We work in the Clifford algebra
+$\Cl(3,0)$ with basis $\{1,e_1,e_2,e_3,e_{12},e_{23},e_{31},e_{123}\}$
+and relations $e_ie_j+e_je_i=2\delta_{ij}$. Its even subalgebra is
+isomorphic to the quaternions \cite[Ch.~5]{lounesto}. With an oriented imaginary basis we
+write an element as $(a,u)\in\R\times\R^3$. Multiplication and conjugation
+are given by
+\begin{align*}
+(a,u)(b,v)&=(ab-\inner{u}{v},av+bu+u\times v),\\
+(a,u)^*&=(a,-u).
+\end{align*}
+The unit elements form $\Spin(3)\cong\mathrm{SU}(2)$. Acting on
+$(0,x)$ by $\mu(0,x)\mu^*$ preserves length and identifies the two
+representatives $\mu$ and $-\mu$ of a rotation in $\SO(3)$. In these
+coordinates the bracket of two imaginary quaternions has vector part
+$[u,v]=2u\times v$. An exponential with generator norm $r$ turns a
+spatial vector through angle $2r$ about the generator axis
+\cite{hall2015lie}.
+
+\textbf{Bivectors as generators.} The Lie algebra of $\Spin(3)$ is
+spanned by bivectors in $\Cl(3,0)$. These encode oriented rotation
+planes. If $B$ is a unit bivector, then
+$\exp(\theta B/2)=\cos(\theta/2)+B\sin(\theta/2)$ is a rotor of
+angle $\theta$ \cite{doran}. The same plane occurs in two distinct
+roles. It sets the direction of an infinitesimal displacement and
+the plane in which the finite rotation acts. The half-angle in this
+formula fixes the units for both the attention energy and the
+composition law.
+
+\textbf{Why Spin(3).} A single imaginary axis generates a circle
+subgroup. Two nonparallel axes already give a nonzero bracket.
+The quaternion realization thus retains noncommutativity with only
+three generator coordinates and gives a closed expression for the
+relative angle.
+
+\textbf{Rotor subspace and normalization.} In the Clifford basis
+the even grades are a scalar and a bivector. Their four real
+coefficients represent an orientation only after normalization to
+unit length. A zero coefficient vector has no such normalization.
+For $r=\norm u$, let $R(u)=(\cos r,\sinc(r)u)$ where
+$\sinc(r)=\sin(r)/r$ for $r\ne0$ and $\sinc(0)=1$.
+Then $\norm{R(u)}^2=\cos^2r+\sin^2r=1$.
+
+\textbf{Double cover and sign invariance.} The map
+$\Spin(3)\to\SO(3)$ is a double cover. A rotor and its negative
+represent the same rotation. Any physically meaningful distance
+must therefore be invariant under a change of representative
+\cite{huynh}. For unit rotors
+$\mu,r_j$, write $\theta=\arccos|\inner{\mu}{r_j}|\in[0,\pi/2]$
+using the ambient inner product in $\R^4$. The rotation distance is
+$\dgeo(\mu,r_j)=2\theta$.
+The principal logarithm on the unit sphere is single valued away from
+the antipode. On the quotient, a smooth choice of nearest lift requires
+a nonzero dot product. The distance itself remains defined at a tie.
+The round distance on the sphere, measured in the selected hemisphere,
+is $\theta$. The factor two in $\dgeo$ changes the squared energy by
+a factor four.
+
+\textbf{Geometric softmax (GSM) attention.} For one query set $\mu=R(q)$ and $r_j=R(k_j)$. Our comparison uses
+\begin{equation}\label{eq:scores}
+ z^G_j=-\frac{\dgeo(\mu,r_j)^2}{2\tau},\qquad
+ z^E_j=\frac{\inner{q}{k_j}}{\tau}.
 \end{equation}
-Consequently, even when each layer is near-Euclidean, the effective generator
-includes commutator curvature of size $O(L^2\varepsilon^2)$ (SI Theorem~S13).
-Combined with the Bridge Theorem, this yields the corollary that standard
-attention approximates rotor flow at depth with $O(L\varepsilon^2)$ error under
-uniform Lipschitz bounds (SI Corollary~S14).
+Set $P^a_j=\sigma_j(z^a)$ for $a\in\{G,E\}$.
+A support mask selects $I$ before normalization. The same mask applies
+to both rows. The entrywise norm of a matrix is
+$\norm P_{\max}=\max_{ij}|P_{ij}|$. For a sequence of Euclidean states
+we use $\norm X_{\infty,2}=\max_i\norm{X_i}_2$. The latter requires a
+bound on transported values when used to compare attention outputs.
 
-\textbf{Path-ordered viewpoint.} The product of exponentials
-$\prod_{\ell=1}^L\exp(u_\ell)$ is the discrete analogue of a path-ordered
-exponential on a Lie group. In continuum language, a time-varying generator
-$u(t)$ induces a flow by a time-ordered exponential
-${\\mathcal{T}}\\exp(\\int u(t)\\,dt)$. Depth-accumulated curvature is therefore a
-discrete holonomy effect: even when each step is infinitesimal, noncommuting
-generators yield a net rotation that cannot be captured by Euclidean addition
-alone. This provides a principled mathematical explanation for why deep stacks
-can realize curved dynamics despite operating in a locally flat regime.
+\textbf{Normalization and row-wise constants.} Both operators
+preserve a row when every score shifts by the same amount.
+A term that varies between keys can change the row even if it
+is independent of the query. This distinction determines which
+parts of the geometry can be removed without changing a read.
 
-\textbf{Holonomy and curvature.} The commutator sum in the BCH expansion is the
-lowest-order manifestation of curvature in a noncommutative group: it is the
-obstruction to the naive additive law of generators. In geometric terms, it is
-the discrete curvature two-form integrated over layer pairs. This connects the
-depth of a Transformer to a curvature scale, independent of any particular
-training objective, and gives an operator-theoretic meaning to ``depth as
-geometry.''
+\phantomsection\label{sec:transport}
+\textbf{Operator-theoretic framing.} A positive kernel $K(x,y)$ on a measure space induces the normalized
+operator
+\[
+ Pf(x)=\frac{\int K(x,y)f(y)\,d\nu(y)}{\int K(x,y)\,d\nu(y)}
+\]
+where the denominator is positive and finite and the numerator exists.
+A discrete measure supported on the keys gives a weighted sum. Equal
+point masses give exactly the geometric attention in \eqref{eq:scores}
+for $K=\exp(-\dgeo^2/(2\tau))$. In normal coordinates a heat kernel has
+a Gaussian leading factor at short times \cite{berline1992heat}.
+Curvature corrections, sampling density and support restrictions matter
+for a continuum limit. Our finite results require neither a heat equation
+nor a semigroup identity.
 
-\textbf{Operator composition and effective generators.} Let
-$\mathcal{P}_{\tau}$ denote the diffusion operator induced by GSM and
-$\mathcal{L}_q$ the left action of a rotor on multivector fibers. A depth-$L$
-RGAT stack is an operator product
-\begin{equation}
-  \mathcal{F}=\mathcal{L}_{q_L}\circ\mathcal{P}_{\tau_L}\circ\cdots\circ
-  \mathcal{L}_{q_1}\circ\mathcal{P}_{\tau_1}.
+\begin{theorem}[Spectral viewpoint]\label{thm:spectral}
+For a fixed finite square row-normalized kernel with strictly positive
+entries, the constant field is a right eigenvector of eigenvalue one,
+all complex eigenvalues lie in the closed unit disk, and there is exactly
+one stationary probability vector.
+\end{theorem}
+\proofsketch{Appendix A.2}{%
+Averaging gives $P\mathbf1=\mathbf1$
+and $\norm{Px}_\infty\le\norm x_\infty$. Apply this inequality to
+an eigenvector. For distinct distributions $p,q$, every
+coordinate of $P^\top(p-q)$ mixes both signs. Consequently
+\[
+ \norm{P^\top p-P^\top q}_1<\norm{p-q}_1.
+\]
+Minimize $\norm{P^\top p-p}_1$ on the compact simplex.
+Unless the minimum is zero, one further step strictly lowers it.
+The same inequality excludes two stationary laws.}
+
+A causal mask can destroy the strict positivity used for uniqueness.
+The constant-field and disk arguments still apply to a square stochastic
+matrix with zero entries.
+
+\phantomsection\label{sec:bridge}
+\textbf{Euclidean limit (Bridge Theorem).} In normal coordinates
+the first curvature term of the squared distance between two
+exponentials has degree four in the displacement vectors
+\cite[Eq.~(9)]{pennec}. Our comparison has an additional feature.
+The tangent length is measured in generator units while the energy
+uses physical angles. Even on a single axis, where there is no
+change of rotation plane, those units differ. We first isolate the
+geometric estimate and then ask what survives normalization.
+
+\begin{lemma}[Small-angle distance expansion]\label{lem:small-angle}
+For generators $u,v$ with $\norm u,\norm v\leq\eps$,
+the half-angle satisfies $\theta\leq\norm u+\norm v$ and
+\[
+ \left|\dgeo(R(u),R(v))^2-4\norm{u-v}^2\right|
+ \leq\begin{cases}16\eps^4&\eps\leq1/2,\\64\eps^4&\eps>1/2.\end{cases}
+\]
+\end{lemma}
+\proofsketch{S2}{%
+Put $a=\norm u$, $b=\norm v$. Choose $c\in[-1,1]$ so that
+$\inner{u}{v}=abc$. For $p=(1+c)/2$ the cosine law gives
+\begin{align*}
+ \inner{R(u)}{R(v)}&=p\cos(a-b)+(1-p)\cos(a+b),\\
+ \norm{u-v}^2&=p(a-b)^2+(1-p)(a+b)^2.
+\end{align*}
+The spherical triangle inequality gives $\theta\le a+b$. If $2\eps\le1$,
+the first line equals $\cos\theta$. Each cosine differs from its
+quadratic polynomial by at most $\eps^4$. Comparing the two
+lines gives $|\theta^2-\norm{u-v}^2|\le4\eps^4$.
+For larger radii both terms in the original difference lie in
+$[0,16\eps^2]$, and $16\eps^2\le64\eps^4$.}
+
+The interpolation remains valid at coincidence. No step divides
+by the separation of the generators.
+
+\begin{lemma}[Softmax stability]\label{lem:softmax-stability}
+For arbitrary finite rows $x,y$ on $I$,
+$\norm{\sigma(x)-\sigma(y)}_\infty\leq\frac12\norm{x-y}_\infty$.
+\end{lemma}
+\proofsketch{S3}{%
+Along $p(t)=\sigma(x+th)$, $h=y-x$, differentiation
+cancels the common part of the perturbation,
+\[
+ p'_j=p_j\sum_{a\ne j}p_a(h_j-h_a).
+\]
+Thus $|p'_j|\le 2p_j(1-p_j)\norm h_\infty$.
+The coefficient peaks at $1/2$. Integrate from zero to one.}
+
+Two equal logits perturbed in opposite directions attain the derivative
+bound. The constant therefore cannot be decreased uniformly over supports.
+
+\begin{theorem}[Bridge Theorem: Euclidean limit]\label{thm:bridge}
+Under \eqref{eq:scores}, if $\norm q,\norm{k_j}\leq\eps$ for every key
+and $\tau\geq\tau_0>0$, then
+\[
+ \norm{P^G-P^E}_\infty\leq\frac{5}{2\tau_0}\eps^2.
+\]
+More precisely, at fixed temperature the quadratic expansion is
+\begin{equation}\label{eq:expanded}
+ z^G_j=\frac{4\inner q{k_j}-2\norm q^2-2\norm{k_j}^2}{\tau}+e_j,
+ \qquad |e_j|\leq\frac{32\eps^4}{\tau}.
 \end{equation}
-In the Euclidean limit, each diffusion operator reduces to dot-product
-softmax; nevertheless, the product of near-identity exponentials yields a
-nontrivial effective generator through the commutator expansion. This ties
-depth directly to curvature: the operator family is flat only to first order.
+\end{theorem}
+\proofsketch{S2--S4}{%
+Lemma~\ref{lem:small-angle} gives \eqref{eq:expanded}
+by expansion of the square. For the uniform bound use instead
+$\dgeo\le4\eps$. Put $a=\eps^2/\tau$. The two score intervals are
+$[-8a,0]$ and $[-a,a]$. Center the first without changing its row,
+\[
+ |z^G_j+4a-z^E_j|\le 4a+a=5a.
+\]
+Lemma~\ref{lem:softmax-stability} halves this bound. The
+temperature floor makes it uniform.}
 
-\textbf{Summary of formal results (informal).} The supplementary manuscript
-establishes four core facts that support the geometric identification:
-(i) sign-invariant geodesic distance on $\Spin(3)$ (SI Lemma~S1),
-(ii) small-angle expansion and softmax stability (SI Lemmas~S2--S3),
-(iii) Euclidean-limit equivalence between GSM and dot-product attention
-(SI Theorem~S4), and (iv) depth-accumulated curvature through BCH commutators
-(SI Lemma~S12, Theorem~S13, Corollary~S14). These results isolate the precise
-mathematical conditions under which a standard Transformer is a flat
-specialization of a curved operator family.
+Agreement to order $\eps^2$ at a common temperature includes the approach
+of both rows to the uniform distribution. The leading nonconstant terms
+in \eqref{eq:expanded} permit a more discriminating comparison.
 
-\textbf{Structural learning.} Learning, structurally, is the selection of a
-geometric operator family: a rotor field, a diffusion kernel, and a composition
-rule that respects manifold constraints. The geometry is gauge-consistent under
-the bi-invariant metric: if all rotors transform by a global $g\in\Spin(3)$,
-attention weights are unchanged and outputs transform equivariantly (SI
-Theorem~S9). The intrinsic energy $\tfrac12\dgeo(q,r)^2$ yields geodesic
-alignment dynamics on $S^3$ (SI Theorem~S10) and clarifies how alignment
-proceeds along geodesics rather than through arbitrary Euclidean paths (SI
-Corollary~S11). The core point is conceptual: the learned object is a geometry,
-not merely a set of weights.
+\begin{counterexample}[The rotation scale]\label{cex:bridge-factor}
+For $q=0$, keys $0,te_1$ with $0<t\le1$, and $\tau=1$,
+the true log odds favor the first key by $2t^2$. The unscaled
+Gaussian in the original S4 expansion predicts $t^2/2$.
+The normalizer cancels in the odds. Dividing the discrepancy by
+$t^4$ gives $3/(2t^2)$, unbounded near zero.
+\textit{Full proof in SI}~\cite[Counterexample~2]{si}.
+\end{counterexample}
 
-\textbf{Riemannian dynamics on $S^3$.} The tangent space at a unit rotor
-$q\in S^3$ is $T_qS^3=\{v\in\R^4:\inner{q,v}=0\}$. The orthogonal projector is
-$P_q=I-qq^\top$, so the Riemannian gradient of any smooth function
-$f:S^3\to\R$ is $\nabla_R f(q)=P_q\nabla f(q)$. This geometric calculus is
-the correct language for rotor dynamics: it ensures updates remain on the
-manifold and preserves the gauge symmetry of the operator family. SI
-Theorem~S10 provides the explicit gradient for the geodesic energy, which
-aligns rotors along minimal geodesics.
+\begin{theorem}[Calibrated bridge]\label{thm:calibrated}
+Keep the generator bounds of Theorem~\ref{thm:bridge}, but use
+temperature $4\tau$ in the geometric row. For
+$\widetilde z_j=-\dgeo(\mu,r_j)^2/(8\tau)+\norm{k_j}^2/(2\tau)$,
+\[
+ \norm{\sigma(\widetilde z)-P^E}_\infty\leq 4\eps^4/\tau.
+\]
+If all key norms agree, the added bias may be omitted.
+\end{theorem}
+\proofsketch{S4}{%
+Divide \eqref{eq:expanded} by four and restore the key
+term. The residual separates into a row shift and a remainder,
+\[
+ \widetilde z_j-z^E_j=-\frac{\norm q^2}{2\tau}+\frac{e_j}{4}.
+\]
+The shift cancels. Lemma~\ref{lem:softmax-stability} converts
+the remaining $8\eps^4/\tau$ in score error into the claimed bound.}
 
-\textbf{Gauge orbits and invariants.} Because $\Spin(3)$ acts by isometries on
-itself, a global left action $q\mapsto gq$ defines a gauge orbit. GSM attention
-depends only on relative rotations, so it is invariant to this global choice,
-and the associated outputs transform equivariantly (SI Theorem~S9). This means
-that the physically meaningful content of a representation is encoded in
-gauge-invariant observables such as geodesic distances, diffusion weights, and
-energies like $\mathcal{E}_{\mathrm{geo}}$. In a geometric view, learning is the
-selection of a gauge class of operator families rather than a specific global
-orientation.
+Calibration matches the quadratic variation across the keys, so the
+error falls by two powers of the chart radius. The fourth-order bound
+is uniform in support size at a fixed positive temperature floor.
 
-\textbf{Continuum limit and stability.} The Markov operator $P$ is a discrete
-approximation to a heat semigroup; its non-expansivity on bounded values is a
-finite-dimensional analogue of contractivity of diffusion. Combined with the
-small-angle expansion, this stability ensures that the Euclidean limit is not
-a singular perturbation but a controlled asymptotic: the operator varies
-smoothly with curvature parameters, and attention weights change continuously
-as the geometry departs from flatness. This provides a principled foundation
-for interpreting the transition from Euclidean to curved regimes.
-
-\textbf{Interpretability as geometry.} A geometric operator family exposes
-coordinate-free observables: rotor angles, geodesic distances, and diffusion
-concentration. These quantities are invariant under global gauge, and they are
-structural rather than heuristic. This yields a direct glass-box
-interpretability for language-modeling and reasoning: attention weights are a
-heat-kernel on $\Spin(3)$, and depth is a controlled accumulation of curvature.
-
-\textbf{Geometric observables.} A canonical structural observable is the
-geodesic Dirichlet energy of a rotor path $(R_1,\dots,R_T)$ along a sequence,
-\begin{equation}
-  \mathcal{E}_{\mathrm{geo}}=\frac12\sum_{t=1}^T\sum_{j\in\mathcal{N}(t)}
-  w_{|j-t|}\,\dgeo(R_t,R_j)^2,
-\end{equation}
-where $\mathcal{N}(t)$ is a local neighborhood and $w_{|j-t|}$ are weights.
-In the small-angle regime, $\mathcal{E}_{\mathrm{geo}}$ reduces to a quadratic
-energy in Lie-algebra coordinates; beyond that regime, it measures genuinely
-curved interactions. Such observables allow one to quantify when a model exits
-the flat regime and enters higher-curvature dynamics without appealing to
-task-specific criteria.
-
-\textbf{Curvature scales.} A simple dimensionless curvature proxy is
-\begin{equation}
-  \kappa_{\mathrm{eff}}=\frac{\mathbb{E}[\dgeo(\mu_i,r_j)^2]}{2\tau_h},
-\end{equation}
-which compares average geodesic separation to the diffusion scale. When
-$\kappa_{\mathrm{eff}}\ll 1$, GSM behaves nearly Euclidean; when
-$\kappa_{\mathrm{eff}}=O(1)$, curvature strongly shapes attention weights. This
-quantifies the regime in which the Euclidean limit is accurate and clarifies
-how depth-accumulated curvature interacts with diffusion scale.
-
-\textbf{Geometric view of reasoning.} In the RGAT frame, a sequence is a path
-on $\Spin(3)$ and composition corresponds to concatenation of rotations. The
-diffusion operator propagates information along this path according to
-geodesic proximity, and the resulting attention weights encode a geometric
-notion of relational relevance. Reasoning can therefore be interpreted as
-transport of local frames along a curved manifold, rather than as purely
-algebraic aggregation. This shifts the conceptual question from ``which tokens
-attend'' to ``how rotations compose,'' a distinction that is especially natural
-in physical and geometric settings.
-
-From this perspective, depth is not merely a stack of nonlinearities but an
-ordered sequence of small rotations whose noncommutativity yields emergent
-curvature. The BCH commutator sum quantifies the accumulated deviation from
-flatness, and the diffusion scale $\tau_h$ controls how tightly information is
-transported along geodesics. The combination of these two parameters
-(depth-induced curvature and diffusion scale) defines the effective geometry of
-reasoning at inference time.
-
-\textbf{Tangent-space linearization.} In the small-angle regime, the logarithm
-map identifies a neighborhood of the identity in $\Spin(3)$ with a ball in
-$\R^3$. Within this neighborhood, geodesic distance reduces to Euclidean
-distance and GSM reduces to a Gaussian kernel in the Lie algebra. Thus the
-standard Transformer can be viewed as operating in a moving tangent space that
-is re-identified at each layer. The RGAT formulation makes this identification
-explicit and specifies the regime in which the linearization is controlled.
-The curvature terms in the BCH expansion quantify precisely how far the
-operator family departs from a purely Euclidean accumulation of updates.
-
-In physical language, this is a discrete analogue of a connection on a bundle:
-local coordinates linearize the manifold, but global transport accumulates
-holonomy. The RGAT operator family therefore reconciles two seemingly
-contradictory facts: standard attention is locally Euclidean, yet deep
-composition can realize intrinsically curved dynamics. This resolves the
-question of how a linear-algebraic architecture can express non-Euclidean
-structure without explicitly encoding curvature at each step.
-
-\textbf{Figure guide.} Figure~\ref{fig:conceptual-bridge} visualizes the
-geometric lift of attention from Euclidean dot products to geodesic diffusion
-on $\Spin(3)$. Figure~\ref{fig:empirical-validation} (Figure~2) shows the empirical scaling
-that mirrors the $O(\varepsilon^2)$ and $O(L\varepsilon^2)$ bounds proved in the
-SI; the analytic bridge schematic appears in the SI (Figure~S1).
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.98\linewidth]{figure_1_conceptual_bridge.pdf}
-\caption{\textbf{The Conceptual Bridge.}
-Heat-kernel attention on $\Spin(3)$: query (red star) and keys (blue circles)
-connected by geodesic arcs, color-coded by attention weight $K_{ij} = e^{-d_{\rm geo}^2/2\tau}$.
-Inset: in the flat-chart limit ($\varepsilon \to 0$), geodesic distance reduces to
-Euclidean distance and GSM becomes a standard Gaussian kernel.}
-\label{fig:conceptual-bridge}
-\end{figure}
-
+% Each figure and caption occupies one column. Stack the two empirical panels.
 \begin{figure*}[t]
-\centering
-\includegraphics[width=0.98\textwidth]{figure_3_empirical_validation.pdf}
-\caption{\textbf{Empirical Validation.}
-(a) Head-level attention error $\|P^{\rm GSM} - P^{\rm std}\|_\infty$ vs.\ $\varepsilon$
-on log-log axes; fitted slope $m \approx 1.988$ confirms $O(\varepsilon^2)$ scaling; correlation coefficient is $r^2 \approx 1.0$.
-(b) Depth-accumulated error scales linearly with $L$ at fixed $\varepsilon = 0.1$;
-inset shows BCH commutator curvature growth.
-Code and seeds included in the software release \cite{joseph2026rgatsoftware};
-experiment runs in ${\sim}15$\,s on CPU.}
+\begin{minipage}[t]{\columnwidth}
+\centering\vspace{0pt}
+\includegraphics[width=\linewidth]{figure_1_conceptual_bridge.pdf}
+\caption{\textbf{Exact transfer at finite angles.}
+The star marks a query and the four points mark keys.
+Panel (a) shows a great two-sphere in $\Spin(3)$ viewed along the
+real axis. Wider arcs indicate greater attention probability.
+Panel (b) shows the corresponding generators. All keys have
+the same generator norm and $T=4\tau=1.2$.
+The dot-product row still differs from the rotor row.
+The signed defect in \eqref{eq:adjustment} restores equality.}
+\label{fig:conceptual-bridge}
+
+\medskip
+\raggedright\small
+\textit{Reading the comparison.}
+For key 4 the correction raises the probability from $0.3676$ to
+$0.3779$, while for key 1 it lowers it from $0.5494$ to $0.5413$.
+A common shift of the logits could do neither. The difference
+between the two rows thus survives normalization even after the
+scale and key lengths have been controlled. Values are rounded to
+four decimal places.
+
+\smallskip
+\textit{Axial control.}
+For queries $s e_1$ and keys $\pm t e_1$ with $t>0$ and
+$|s|+t\leq\pi/2$, the respective log odds in favor of the first
+key are $2st/\tau$ and $8st/T$. At $T=4\tau$ the slopes agree.
+Otherwise, if some $s\ne0$, one extra coordinate suffices and is
+necessary at fixed base scores (Theorem~\ref{thm:minimum-width}).
+Here the discrepancy is entirely due to scale.
+\end{minipage}\hfill
+\begin{minipage}[t]{\columnwidth}
+\centering\vspace{0pt}
+\includegraphics[trim=0 0 428bp 0,clip,width=.78\linewidth]{figure_3_empirical_validation.pdf}\par
+\smallskip
+\includegraphics[trim=430bp 0 0 0,clip,width=.78\linewidth]{figure_3_empirical_validation.pdf}
+\caption{\textbf{Head and depth sweeps.} The original experiment
+uses seed 42. (a) The mean maximum entrywise error has fitted
+log--log slope $1.988$ over five scales (400 trials each).
+(b) The error sums local discrepancies over independently
+sampled layers at scale $0.1$ (200 trials per depth). The inset
+uses cross products of layer-mean queries, half the quaternion
+commutators in our units.}
 \label{fig:empirical-validation}
+\end{minipage}
 \end{figure*}
 
-\textbf{Cross-references.} See SI Lemma~S1 for sign invariance of $\dgeo$,
-SI Lemmas~S2--S3 and SI Theorem~S4 for the Bridge Theorem, SI Theorem~S5 and
-Corollary~S6 for the diffusion operator and its stability, SI Theorem~S9 for
-bi-invariant gauge equivariance, SI Theorems~S10--S11 for geodesic alignment,
-and SI Lemma~S12, Theorem~S13, and Corollary~S14 for depth-accumulated
-curvature. The corresponding Lean and Python artifacts are released with the
-codebase \cite{joseph2026rgatsoftware}.
+\phantomsection\label{sec:exact}\textbf{Exact finite-angle conversion.}
+Each pair has a well-defined distance even where the nearest lift
+changes. To use this fact at finite angles we first identify precisely
+which differences between scores can be discarded.
+
+\begin{theorem}[Equality of rows]\label{thm:exact-row}
+For any real rows $x,y$ on $I$, the following are equivalent:
+\begin{enumerate}
+\item $\sigma(x)=\sigma(y)$.
+\item $x_j=y_j+c$ for some $c$ independent of $j$.
+\item $\sum_j\sigma_j(x)V_j=\sum_j\sigma_j(y)V_j$ for every scalar
+field $V$ on $I$.
+\end{enumerate}
+\end{theorem}
+\proofsketch{Appendix A.3}{%
+The normalizer disappears in the log odds against
+any fixed key $a$,
+\[
+ \log\frac{\sigma_j(x)}{\sigma_a(x)}=x_j-x_a.
+\]
+Thus equal rows
+determine all score differences, and a common shift cancels.
+Equal rows give equal reads. Conversely, reading the indicator
+of key $j$ recovers its probability.}
+
+Thus an attention row can be identified by a family of value probes.
+A single constant field gives identical outputs for every pair of rows.
+
+Allow a geometric temperature $T>0$ distinct from the dot-product
+temperature $\tau>0$. Write $g_j=-\dgeo(\mu,r_j)^2/(2T)$ and
+$x_j=z^E_j$. Define the signed squared-distance defect $\mathcal R_j$
+and the correction $b_j$ by
+\begin{align}
+ \mathcal R_j&=\dgeo(\mu,r_j)^2-4\norm{q-k_j}^2,\label{eq:defect}\\
+ b_j&=\left(\frac4T-\frac1\tau\right)\inner q{k_j}
+ -\frac{2\norm{k_j}^2}{T}-\frac{\mathcal R_j}{2T}.\label{eq:adjustment}
+\end{align}
+The first term calibrates the scale, the second removes the Euclidean
+key bias and the third retains the full geometric discrepancy, including
+any change of minimizing representative.
+
+\begin{theorem}[Exact bridge]\label{thm:exact-bridge}
+For any finite generators, without a radius restriction,
+\[
+ \sigma(g)=\sigma(x+b),\qquad \sigma(x)=\sigma(g-b).
+\]
+More generally, $\sigma(g)=\sigma(x+d)$ if and only if $b_j-d_j$
+is independent of $j$. In particular the unmodified heads agree
+exactly if and only if $b$ is constant on the support.
+\end{theorem}
+\proofsketch{Sec.~3.3}{%
+Substitute \eqref{eq:defect} into $g_j$ and collect
+the terms using \eqref{eq:adjustment}. For any proposed correction $d$,
+\[
+ g_j-(x_j+d_j)=b_j-d_j-\frac{2\norm q^2}{T}.
+\]
+Only $b_j-d_j$ can vary across keys. Theorem~\ref{thm:exact-row}
+therefore gives the criterion. Setting $d=b$ and moving $b$ to
+either side gives both identities.}
+
+At $T=4\tau$ the only correction left after compensating key norms is
+$-\mathcal R_j/(8\tau)$. Theorem~\ref{thm:calibrated} quantifies
+the effect of omitting just this term.
+
+\begin{theorem}[Exact axial regime]\label{thm:exact-axis}
+Suppose for every key
+\[
+ |\inner q{k_j}|=\norm q\norm{k_j},\qquad
+ \norm{q-k_j}\leq\pi/2.
+\]
+Then $\mathcal R_j=0$. At $T=4\tau$ equal generator norms across keys
+give $\sigma(g)=\sigma(x)$ without a correction.
+\end{theorem}
+\proofsketch{Appendix A.4}{%
+For each pair the generators lie on one axis.
+For signed coordinates $s,t$ on that axis the rotor inner
+product is $\cos(s-t)$. As $|s-t|\le\pi/2$,
+\[
+ \theta=\arccos|\cos(s-t)|=|s-t|=\norm{q-k_j}.
+\]
+Thus the defect vanishes. At the matched temperature the
+remaining bias is constant for equal key norms.}
+
+A nonuniform example takes $q=te_1$ and keys $\pm te_1$ for
+$0<t\leq\pi/4$. Both rows favor the positive key by log odds
+$2t^2/\tau$ at every such radius.
+
+\Needspace{6\baselineskip}
+\begin{theorem}[Finite dot-product lift]\label{thm:exact-lift}
+Fix a support and an anchor $a\in I$. For the same key set across
+queries the corrected attention admits a dot-product realization with
+$|I|-1$ extra coordinates.
+\end{theorem}
+\proofsketch{Appendix A.5}{%
+Append $(b_j-b_a)_{j\ne a}$ to $q/\tau$.
+Append the corresponding coordinate vector to each nonanchor
+key and zero to the anchor. The new score of key $j$ is
+$x_j+b_j-b_a$. Its common offset disappears under normalization.}
+
+The added key coordinates are independent of the query, whereas the
+query extension uses the whole supported key set. This representation
+asserts exact finite expressibility and gives no fixed-width or
+computational saving for growing supports.
+
+How much of this extension is intrinsic to the geometry? The
+answer can be read from the change in log odds. For queries indexed
+by $i\in A$ on the same support $I$, write $x_{ij},g_{ij},b_{ij}$
+for the scores and correction above. Fix $a\in I$ and form the matrix of changes in log odds
+\begin{align*}
+ D_{ij}&=b_{ij}-b_{ia}\\
+ &=\log\frac{\sigma_j(g_i)}{\sigma_a(g_i)}
+   -\log\frac{\sigma_j(x_i)}{\sigma_a(x_i)} .
+\end{align*}
+Indeed the normalizers cancel in each ratio, and the row shift
+in Theorem~\ref{thm:exact-bridge} cancels in the difference.
+
+\begin{theorem}[Minimum width of an exact lift]\label{thm:minimum-width}
+Keep the base scores fixed. The least $d$ for which vectors
+$u_i,v_j\in\mathbb R^d$ satisfy
+\[
+  \sigma\big((x_{ij}+\inner{u_i}{v_j})_{j\in I}\big)
+   =\sigma(g_i)\quad(i\in A)
+\]
+is the dimension of the span of the rows of $D$. This dimension
+is independent of the anchor and is at most $|I|-1$.
+\end{theorem}
+\proofsketch{Appendix A.6}{%
+Subtract the anchor score in any realization.
+Theorem~\ref{thm:exact-bridge} forces the factorization
+\[
+ D_{ij}=\inner{u_i}{v_j-v_a}
+ =\sum_{r=1}^d u_{ir}(v_{jr}-v_{ar}).
+\]
+Thus the rows span at most $d$ dimensions. Conversely, use a
+basis of the row space as key features and each row's coefficients
+as query features. This realizes $D$ exactly. Reanchoring is
+invertible on anchored rows, and the zero anchor column gives
+the upper bound.}
+
+A single pattern of log-odds changes, scaled differently across
+queries, costs just one coordinate when the pattern is nonzero.
+The result counts shared features for the specified family and
+leaves open the cost of computing them on fresh inputs.
+
+\textbf{Fixed weights and sparse support.} With common weights,
+the value operator preserves convex hulls and has gain at most one
+in the maximum row norm. Changing the scores and changing the
+support have distinct effects. Let $\norm{V_j}\le M$. If two score rows
+differ by at most $\eta$ after a row shift, SI S4 bounds the sum
+of absolute probability changes by $\eta$. The read changes by at
+most $M\eta$. Now discard mass $m<1$ from the second law and
+renormalize. The additional change is $m$ times the difference
+of the two conditional means when $m>0$, and zero otherwise.
+The combined error is at most $M(\eta+2m)$, independently of
+support size \cite[S4, S7--S8]{si}.
+
+\begin{theorem}[Layerwise propagation]\label{thm:stack}
+Let two states evolve by maps $F_n,G_n$ on a common metric space, with
+$F_n$ Lipschitz of constant $\ell_n$ and the discrepancy between maps
+at the second state at most $\delta_n\eps^2$. Write $\Delta_n$
+for the distance between the states after $n$ layers. If
+$\Delta_0\leq C_0\eps^2$, then $\Delta_L\leq C_L\eps^2$, where
+\[
+ C_L=C_0\prod_{n=0}^{L-1}\ell_n+
+ \sum_{i=0}^{L-1}\delta_i\prod_{n=i+1}^{L-1}\ell_n.
+\]
+An empty product equals one.
+\end{theorem}
+\proofsketch{Appendix A.7}{%
+Compare the two images by inserting $F_n(y_n)$,
+where $y_n$ is the second state. The triangle inequality gives
+\[
+ \Delta_{n+1}\le\ell_n\Delta_n+\delta_n\eps^2.
+\]
+Each iteration multiplies the previous terms by the new gain.
+The fresh term enters after that multiplication and therefore
+carries only the gains of later layers.}
+
+A shared downstream computation propagates a single perturbation by a
+product of gains. If discrepancies enter repeatedly and all suffix
+products are bounded by $A$, equal initial states and $\delta_i\leq D$
+give the linear bound $ADL\eps^2$.
+
+\begin{counterexample}[A second injection]\label{cex:bridge-stack}
+Let both layers compare $F(x)=x+1$ with $G(x)=x$ from initial state
+zero. Both gains equal one. The first discrepancy is one and the
+second is two, exceeding the product-only prediction of one.
+With translation $\eps^2$, the recurrence is
+$\Delta_{n+1}=\Delta_n+\eps^2$, so the failure persists at every
+positive scale. \textit{Full proof in SI}~\cite[Counterexample~3]{si}.
+\end{counterexample}
+
+\begin{theorem}[Exact propagation]\label{thm:exact-stack}
+Let two stacks start at $x_0=y_0$ and use a common map $A_n$ of the
+state and an indexed family of attention rows:
+\begin{align*}
+ x_{n+1}&=A_n(x_n,(\sigma(r_{nh}(x_n)))_h),\\
+ y_{n+1}&=A_n(y_n,(\sigma(s_{nh}(y_n)))_h).
+\end{align*}
+Here $h$ indexes heads and queries on a common finite support.
+If $r_{nh}(x_n)-s_{nh}(x_n)$ is constant across keys for every
+$n,h$, then $x_n=y_n$ at every depth.
+\end{theorem}
+\proofsketch{Appendix A.8}{%
+Assume $x_n=y_n$. At this common input,
+Theorem~\ref{thm:exact-row} identifies every pair of normalized
+rows. Both calls to $A_n$ therefore have identical arguments,
+giving $x_{n+1}=y_{n+1}$. The initial equality starts the induction.}
+
+The exact conversion can be made anew on each state reached by the
+model, with no sensitivity bound. Shared value maps, rotor updates
+and residual operations belong to $A_n$, so matching logits alone
+cannot compensate for a change to those operations.
+
+\phantomsection\label{sec:depth}
+\textbf{Composition and helical flow.} The Euclidean limit is not
+the end of the story. When the same orientation is updated through
+many layers, agreement of the attention rows leaves open a question
+about the motion of the frame itself. Fix a unit imaginary quaternion $b$, so $b^2=-1$. In this plane
+$R(tb)=\cos t+b\sin t$. Multiplication and the angle addition formulas
+give $R(sb)R(tb)=R((s+t)b)$. A fixed axis consequently supplies an
+exactly additive phase before passing to a principal branch. Varying
+the axis changes the algebra. For perpendicular imaginary units $i,j$
+with $ij=k$, one has $ji=-k$, and hence $[i,j]=2k$. This example
+fixes the convention $B(x,y)=\tfrac12[x,y]=x\times y$ below.
+
+\Needspace{21\baselineskip}
+\begin{theorem}[Depth accumulates curvature]\label{thm:depth-curv}
+Consider the ordered product $R(u_0)\cdots R(u_{L-1})$ with
+$\norm{u_i}\leq\eps$. Suppose that the chart composition
+$f(x,y)=\Log(R(x)R(y))$ satisfies, for $\norm x+\norm y\leq\rho$,
+\begin{align*}
+ \norm{f(x,y)}&\leq\norm x+\norm y,\\
+ \norm{B(x,y)}&\leq K\norm x\norm y,\\
+ \norm{f(x,y)-x-y-B(x,y)}&\leq C\norm x\norm y(\norm x+\norm y).
+\end{align*}
+Here $K,C\geq0$, $B$ is bilinear, and $\rho$ stays inside the
+principal chart. For $D=L\eps\leq\min(\rho,1)$ the product has
+a principal generator $w_L$ satisfying
+\[
+ \left\|w_L-\sum_{i<L}u_i-\sum_{i<j<L} B(u_i,u_j)\right\|
+ \leq \big(K(K+2C)+2C\big)D^3.
+\]
+\end{theorem}
+\proofsketch{Appendix A.9 and S12--S13}{%
+Write $w_n$ for the prefix generator and
+$s_n=\sum_{i<n}u_i$. Iterating the first bound keeps
+$\norm{w_n}\le n\eps$. Each new factor adds $B(w_n,u_n)$ and a
+remainder of norm at most $2CD^2\eps$ to $w_n-s_n$.
+Summation gives $\norm{w_n-s_n}\le(K+2C)D^2$.
+Subtract the new pairs $B(s_n,u_n)$. Bilinearity leaves
+\[
+ \norm{B(w_n-s_n,u_n)}\le K(K+2C)D^2\eps
+\]
+in addition to the local remainder. Summing uses $L\eps=D$
+once more and yields the cubic bound.}
+
+The mixed remainder charges at least one factor of the current step,
+which is essential when the preceding product is long. The cubic
+estimate controls a bounded total chart displacement and gives no
+fixed-step asymptotic as depth tends to infinity.
+
+\textbf{Path-ordered viewpoint.} The product of exponentials
+$\prod_{\ell=1}^L\exp(u_\ell)$ is the discrete analogue of a
+path-ordered exponential on a Lie group. The
+Baker--Campbell--Hausdorff expansion records which generators were
+applied first \cite{hall2015lie,casas2008bch}. The simplest closed
+sequence of increments makes the effect visible. Take $x,y,-x,-y$.
+Their sum vanishes, yet the leading term in the final generator is
+$[x,y]$. Reversing the traversal reverses that term. A change of
+order can therefore be detected even when the tangent displacement
+sums to zero. To interpret the result as the holonomy of a particular
+connection one must also specify its parallel transport.
+
+\textbf{Structural learning.} A learned query can move toward a
+key even as the key loses attention to its neighbors. To isolate
+the effect of geometry, we first hold a single key fixed and ask
+how rapidly the query aligns with it under gradient flow.
+
+\phantomsection\label{sec:observables}
+\textbf{Riemannian dynamics on \texorpdfstring{$S^3$}{S3}.} At a unit rotor $\mu$, the tangent projection is
+$\Pi_\mu=I-\mu\mu^\top$. Choose the key representative $r$ with
+$h=\inner\mu r>0$. Away from coincidence the alignment energy
+$\frac12\dgeo^2=2(\arccos h)^2$ has spherical gradient
+\[
+ -4\,\frac{\arccos h}{\sqrt{1-h^2}}(r-h\mu)
+ =-4\Log_\mu r.
+\]
+The ambient derivative supplies the scalar factor. Projection
+removes the component along $\mu$. At coincidence the gradient
+extends by zero. Along the negative gradient flow, the speed
+toward the chosen lift is $4\norm{\Log_\mu r}=4\theta$. Thus
+\[
+ \dot\theta=-4\theta,\qquad \theta(t)=\theta(0)e^{-4t}.
+\]
+The rate reflects the doubled distance in the energy. The full
+derivation in the SI~\cite[S10--S11]{si} shows that the trajectory stays on
+the shorter arc. The two
+minimizing representatives in the full sphere are $r$ and $-r$.
+At orthogonality the nearest-lift rule alone supplies no unique gradient.
+
+\textbf{Gauge orbits and invariants.} Common left and right multiplication by unit rotors preserve the ambient
+inner product. The distance, the unnormalized affinities and the row
+probabilities are unchanged. A common linear action on the values commutes with
+averaging. SI S9 proves this for an orthogonal representation and a
+common left action. Right multiplication preserves norms by the
+same product law, hence preserves inner products by polarization. This provides an operational test of frame independence for
+an attention block. A support selector that uses coordinates in a
+preferred frame must be checked separately.
+
+Two observables make this distinction concrete. For a fixed neighborhood
+$\mathcal N(t)$ and nonnegative weights $w_{tj}$, the geodesic
+Dirichlet energy and a dimensionless separation statistic are
+\begin{align*}
+ \mathcal E_{\rm geo}&=\tfrac12\sum_t\sum_{j\in\mathcal N(t)}
+ w_{tj}\dgeo(R_t,R_j)^2,\\
+ \kappa_{\rm eff}&=\frac{\mathbb E[\dgeo(\mu,r_j)^2]}{2\tau}.
+\end{align*}
+Here $R_t$ denotes the rotor at position $t$ and the expectation uses
+a specified sampling law on pairs. Both quantities are frame invariant
+if their weights and supports are. The first reduces to twice a weighted
+sum of squared generator differences with a fourth-order error per
+unit weight. The second compares separation with bandwidth. For nonzero mean squared distance,
+varying temperature changes $\kappa_{\rm eff}$ while the sectional
+curvature of the manifold stays fixed.
+
+\textbf{Numerical evidence.} The original experiment
+\cite{joseph2026rgatsoftware} varied the standard deviation of
+Gaussian generators. This is a sampling scale, whereas the
+theorems bound their maximum norm. The slope in
+Fig.~\ref{fig:empirical-validation} therefore describes the
+sample. A separate analytic control in
+Counterexample~\ref{cex:bridge-factor} shows why a slope near two
+cannot identify the angular coefficient.
 
 \section*{Related Work and Positioning}
-This work intersects geometric mechanics, Lie group methods, and diffusion
-geometry. Heat-kernel diffusion and geodesic metrics motivate the GSM operator,
-while Clifford algebra provides a concrete representation of $\Spin(3)$ and its
-orthogonal actions. The central novelty is not a new optimization recipe but a
-structural identification: standard Transformer attention is a flat limit of a
-Riemannian operator family, and depth accumulates curvature in a controlled
-BCH expansion. This reframes attention as a geometric diffusion process and
-connects deep composition to a rotor flow on $\Spin(3)$
-\cite{bronstein2021geometric,brehmer2023geometric}.
+Dot-product attention provides a precise reference operator
+\cite{vaswani2017attention}. Geometric deep learning places symmetry
+constraints on the construction of such operators
+\cite{bronstein2021geometric,brehmer2023geometric}. Diffusion geometry
+studies normalization of positive affinities and its connection to
+transport \cite{coifman2006diffusion}. We bring these questions together
+on $\Spin(3)$, where an exact cosine identity relates the rotor
+exponential to its tangent coordinates. This permits a direct estimate
+at a finite chart radius, including pairs of generators that approach
+one another faster than either approaches the origin.
 
-From a geometric-analytic perspective, the GSM kernel is a discrete analogue of
-the heat kernel on a compact manifold, and the resulting operator family can be
-interpreted as a diffusion map on $\Spin(3)$. This positions attention within
-classical spectral geometry: the spectrum of the associated Laplacian encodes
-the long-range structure of representations, while the short-time kernel
-captures local curvature. In this language, the dot-product Transformer is the
-Euclidean tangent approximation to the same operator family.
+From the perspective of mechanics, rotor composition describes
+rigid-body orientation. The Baker--Campbell--Hausdorff expansion
+studies the error made by replacing that composition by a sum
+\cite{casas2008bch}. Our finite-angle conversion concerns the
+other operation in RGAT, the transport of information. It leaves
+the multiplication of rotors intact.
 
-From a mechanics perspective, rotors are the natural coordinates for rigid-body
-orientation; the BCH commutator terms therefore quantify noncommutativity of
-rotational composition. Depth-accumulated curvature is then the discrete-time
-analog of curvature emerging from sequential rotations. This framing is
-particularly suited to physicists and geometers: it ties attention to the
-geometry of $\Spin(3)$ rather than to an arbitrary linear algebraic choice
-\cite{casas2008bch}.
+\section*{Mathematical Consequences}\label{sec:interpretation}
+\textbf{Geometry as an operator invariant.} A bi-invariant metric
+on $\Spin(3)$ induces a rotation-invariant inner product on the
+imaginary quaternions. Every unit vector is related to every
+other by a rotation, so the associated quadratic form has a
+constant value on the unit sphere. Homogeneity and polarization
+fix the inner product up to scale. The choice to measure rotation
+angles sets that scale here.
 
-\section*{Mathematical Consequences}
-\textbf{Uniqueness of the geometric lift.} On a compact simple Lie group such
-as $\Spin(3)\cong \mathrm{SU}(2)$, the bi-invariant metric is unique up to
-scale. Consequently, the geodesic distance used in GSM is not an arbitrary
-design choice but the canonical distance compatible with the group structure.
-This reduces the space of admissible geometries and explains why the RGAT lift
-is mathematically rigid: once the group is chosen, the geometry is essentially
-fixed (up to scale), with the scale set by the unit-sphere normalization of
-rotors.
-\textbf{Geometry as an operator invariant.} The GSM kernel depends only on
-geodesic distance, so it is invariant under global group actions and depends
-only on the relative configuration of rotors. In the Euclidean limit this
-invariance becomes translational invariance in the tangent space; beyond the
-limit it encodes full group symmetry. This shift from Euclidean translation to
-group equivariance is the precise sense in which RGAT replaces linear algebra
-with geometric mechanics.
-\textbf{Expressivity by curvature.} The bridge and depth-accumulation theorems
-imply that expressivity arises not only from depth but from curvature induced
-by noncommutativity. The commutator terms are the first nontrivial departure
-from linearity, and their scaling with depth quantifies how many layers are
-needed to achieve a given curvature scale. This provides a quantitative lens
-for understanding when standard Transformers can emulate curved dynamics and
-when a geometry-native formulation is required.
+\textbf{Exact and approximate transport.} Only variation across
+admitted keys matters for a correction. A large common offset is
+invisible, while a small variation can alter some value read.
+Theorem~\ref{thm:minimum-width} measures the shared features required
+to reproduce these variations across queries.
 
-\section*{Outlook}
-The principal consequence is conceptual: Transformers can be analyzed as
-approximate rotor flows with curvature emerging from depth. This suggests a
-mathematical program for studying representation geometry, stability, and
-symmetry directly in the operator calculus of $\Spin(3)$. The supplement
-provides the formal derivations needed to make this program rigorous.
+\textbf{Locality.} SVO-RGAT develops the sparse, causal sub-theory
+of RGAT. Its octree specifies which keys participate in a read.
+On a fixed set of such keys the exact bridge applies without a small-angle
+assumption. Comparison with a denser read asks a further question:
+how much probability did the omitted cells carry? Even a single
+omitted cell can bear almost all the mass. This distinction gives
+locality a geometric test in addition to a count of neighbors.
 
-A natural direction is to connect curvature scales to spectral gaps and mixing
-times of the diffusion operator, thereby relating depth to long-range
-information propagation on the manifold. Another is to study the stability of
-the Euclidean limit under perturbations of the metric, clarifying which aspects
-of standard attention are robust to geometric deformation. These questions are
-inherently mathematical: they concern the structure of the operator family and
-its invariants, not empirical tuning.
+Consider a read with value norms bounded by $M$. Calibrate the
+geometric scores as in Theorem~\ref{thm:calibrated}, then retain
+the key set $S$ selected by the octree. If the selection omits mass
+$m$ under the calibrated law, S4 and S8 of the SI give
+\[
+ \norm{y^E-\widetilde y^G_{S}}\le M(8\eps^4/\tau+2m),
+\]
+where $y^E$ uses all eligible keys and $\widetilde y^G_{S}$ uses the
+retained keys with renormalized weights. The estimate shows when
+the accuracy gained by calibration survives a sparse read.
+At fixed temperature, $m=O(\eps^4)$ suffices. Greater losses of
+mass may still be harmless if the retained and omitted values have
+nearly equal conditional means. This finer test follows from the
+identity in SI S7.
+
+\textbf{Selectivity in the flat limit.} As the generators shrink at fixed
+temperature, each finite row becomes less selective. The most informative comparison therefore retains the
+leading variation across keys. Theorem~\ref{thm:gaussian} identifies
+the bias required to pass from an inner product to a distance, and
+Theorem~\ref{thm:bridge} supplies the independent factor of four
+in the squared angle. Once both are controlled, the remaining error is
+at most fourth order. When temperature shrinks with the radius, the
+denominators in the estimates become decisive.
+
+\textbf{Two effects of depth.} The ordered product records the effect of changing planes through its
+bracket sum. Transport through a stack records how long an error
+remains exposed to later amplification. These mechanisms can vary
+independently. A stack of translations can accumulate the effect of
+repeated approximation despite identical linear parts. A closed
+commutator loop can change orientation despite zero net generator sum.
+Recording both quantities is more informative than reporting depth alone.
+
+The distinction has a quantitative consequence for a sparse stack
+\cite[Sec.~6.2]{si}.
+Suppose the only change at layer $n$ is the replacement of a value
+read by its calibrated restriction, with omitted mass at most $m_n$.
+If the rest of that layer has gain at most $a_n$ in the read, then
+the local allowance in Theorem~\ref{thm:stack} can be taken as
+\[
+ \delta_n\eps^2=a_n M(8\eps^4/\tau+2m_n)
+ \qquad(\eps>0).
+\]
+Here $M$, $\eps$ and $\tau$ are common across layers, and each
+comparison uses the same input to both maps. The contribution of
+$m_n$ to the final bound is weighted by $a_n$ and every subsequent
+gain. Two layers that omit the same probability mass can therefore
+have quite different effects on the guarantee. The suffix products
+identify the layers where tighter control of the support matters most.
+
+\textbf{Interpretability as geometry.} A simultaneous change of
+frame preserves angles and attention probabilities. Exchanging
+two nonparallel increments tests a different prediction, the
+bracket contribution to the final generator. Neither test alone
+explains why a trained model favors a particular answer.
+
+\textbf{Geometric view of reasoning.} A sequence in RGAT traces
+a path on $\Spin(3)$. The exact bridge preserves the attention rows
+under a change of representation. Exchanging two noncommuting
+increments can change the path's endpoint even when both rows
+remain fixed. Relating that difference to reasoning requires a task
+in which the order of the premises has a specified consequence.
+
+\clearpage
+\section*{Counterexamples sharpen the bounds}
+Comparing the original Lean statements with the printed arguments
+brought two choices into focus. Which units measure a generator?
+Which constants can vary with depth? Four elementary examples
+show why these choices matter.
+Each leaves much of the original geometric picture intact.
+Their interest lies in how little one has to change to distinguish
+two explanations of the same observation.
+
+\textbf{Two ways to approach a uniform row.}
+In Counterexample~\ref{cex:bridge-factor} the query is the identity
+and one key moves away along a single axis. Both the original
+approximation and the physical rotation law assign probability
+tending to one half to the stationary key. An experiment that
+checks only this limit would confirm either account. Dividing the
+log odds by $t^2$ gives two different answers, $1/2$ and $2$.
+No choice of the additive constant removed by softmax can reconcile
+them. Even on this one geodesic the unit of angle determines the
+first observable variation of the attention weights.
+
+One can make this variation visible without dividing small numbers.
+Set $\tau=t^2$ in the same comparison. The two log odds now remain
+at $1/2$ and $2$ as $t$ decreases. This experiment lies outside
+the fixed temperature floor in Theorem~\ref{thm:bridge}. It explains
+the significance of retaining the temperature in the remainder
+estimate. After calibration and key compensation, the bound in
+Theorem~\ref{thm:calibrated} still tends to zero at that scale.
+
+\textbf{An order effect with a measurable coefficient.}
+The quaternions $ij=k$ and $ji=-k$ represent the same physical
+rotation. Comparing these two endpoints alone would therefore
+miss the distinction revealed by their algebraic commutator.
+Instead compose the small increments $R(ti)$ and $R(tj)$ in both
+orders, using the logarithm near the identity. The two paths have
+the same first variation. The components of their generators
+along $k$ begin at $t^2$ and $-t^2$, respectively. The difference
+records the full bracket, whereas either product contains half
+of it at second order. The basis calculation in the SI fixes the
+coefficient uniquely for the chosen chart \cite[Sec.~3 and S12]{si}.
+A test sensitive only to the power of $t$ would leave the
+normalization undecided.
+
+\textbf{Persistence of local errors.}
+Consider replacing a head at one layer and then making the same
+replacement at every layer. The first experiment measures the
+sensitivity of the subsequent computation to one change. In the
+second, each replacement introduces a fresh discrepancy.
+Counterexample~\ref{cex:bridge-stack} separates these experiments
+even when every map preserves distances. The fourth witness
+retains the same local discrepancy $\eps^2$ but doubles distances
+at every step \cite[Counterexample~4]{si}. The final discrepancy rises from
+$L\eps^2$ to $(2^L-1)\eps^2$. The most recent change contributes
+exactly the same amount in both experiments. The earliest change
+accounts for more than half the final error in the expanding stack.
+
+The distinction persists even under a refinement that keeps the
+total step budget fixed. Take $\eps=\eps_0/L$ for a constant
+$\eps_0>0$. In the distance-preserving example the accumulated
+error is $\eps_0^2/L$ and vanishes. In the expanding example
+it grows without bound. Both comparisons have the same vanishing
+local error and the same sum of local error allowances. The
+different outcomes come entirely from the maps applied after each
+change. Thus controlling the chart in which rotations compose
+does not by itself control the sensitivity of a network acting
+on the transported values.
+
+SI Proposition~4 gives this comparison a sharp converse.
+With prescribed gains and local error allowances, affine maps on
+a line can realize the entire sum of propagated errors. Any
+smaller universal estimate would require additional information,
+for instance a restriction on the relative directions of the
+errors. For exact transfer the relevant information is already
+available. Equality of the rows at each state visited keeps the
+two trajectories together even when nearby trajectories would
+separate rapidly (Theorem~\ref{thm:exact-stack}).
+
+\section*{Outlook}\label{sec:conclusion}
+The opening example admits a sharp converse. If the probabilities
+differ at even one key, some choice of values reveals the change.
+At fixed temperature, calibration alone limits the discrepancy in
+the weights to fourth order. Even exact agreement on every value
+field leaves room for a second geometric effect. Successive
+rotations can still record their order through Lie brackets.
+
+The change in log odds now gives a precise measure of the width
+needed for exact transfer. A natural next question is how well
+a common set of features will serve on previously unseen
+neighborhoods. Here the spread of the residual across keys
+matters. Centering a residual at the midpoint of its range
+bounds the error in the read by half that range times the
+maximum value norm. Thus a tolerance on transport gives a
+concrete criterion for testing an approximate lift.
+
+RGAT applies beyond machine learning because its transport
+laws hold for arbitrary value fields. Probability theory offers
+one example. On a finite set of rotations, unmasked geometric
+attention defines a random walk (Theorem~\ref{thm:spectral}).
+How the metric affects mixing time merits further study. For
+machine learning, the question is how long a fixed attention
+head preserves distinctions between positions as it repeatedly
+averages learned values.
 
 \section*{Acknowledgments}
-We thank the open-source community for the libraries and tooling that make this work practical.
+We owe a particular debt to the developers of Lean~4 and the
+mathlib community~\cite{lean4,mathlib}. Lean allowed us to preserve
+each counterexample as a proof alongside the stronger theorem it
+inspired. Each pair shows which
+hypotheses distinguish the two results. In Version~2, machine
+learning assisted the formalization of the four counter-proofs in Lean.
 
-\begin{thebibliography}{8}
+We thank the contributors to the open-source Python
+libraries NumPy, SciPy and PyTorch for numerical experiments, SymPy
+for symbolic calculations and Matplotlib for the figures.
+
+\onecolumn
+\appendix
+\section*{Appendix A. From the geometric origin of attention to an operator theory}
+\addcontentsline{toc}{section}{Appendix A. From the geometric origin of attention to an operator theory}
+
+Version~1 introduced RGAT to establish a geometric origin for standard
+attention. Recovering the dot product from the geometry of rotations
+remains a central result of Version~2.
+In a common chart, squared rotation distance recovers a Euclidean quadratic
+form to leading order. Expanding that form exposes the query--key inner
+product. The query norm cancels under normalization, while the key norm
+and the angular scale determine whether the leading variation across
+keys agrees. This identifies the geometric content of the small-angle
+limit even when both probability rows tend to the uniform law.
+
+Version~2 develops this discovery into a Riemannian operator theory for
+machine learning. The limit supplies a reference operator. We can now ask
+which of its properties persist at finite angles, what additional
+coordinates exact agreement requires and how a local discrepancy affects
+a composition of layers. Sections A.1--A.4 trace the arguments shared by
+the editions. Section A.5 illustrates the new question of representation.
+
+\paragraph{Reading the two formalizations.}
+The first article listed Lean among the software artifacts. Its SI
+documented formal verification of S1--S14, including both clauses of S4.
+The archived proofs~\cite{joseph2026rgatsoftware} establish their stated
+propositions. Comparing them with the printed arguments and the revised
+proofs in Zenodo release v0.2.0~\cite{rgatrevised} reveals where a coefficient changed in print,
+where a formal hypothesis narrowed the domain and where a new theorem
+requires a stronger conclusion. We retain the SI numbering~\cite{si}.
+
+\subsection*{A.1 \quad The head estimate survives a change in the leading coefficient}
+The original S2 formula for squared rotation distance had the correct
+factor four. In the next substitution, S4 of the printed supplement
+used the Gaussian coefficient $-1/(2\tau)$. The first Lean proof took
+a different route. Its lemma \texttt{logits\_approx} in \texttt{Attention/Logits.lean} compared the geometric
+score directly with $-2\|q-k_j\|^2/\tau$. Thus the formal argument
+retained the angular factor that had disappeared in the text. Its
+\texttt{bridge\_theorem\_head} fixed a positive temperature floor before
+choosing a constant common to the permitted radii and all finite head
+sizes. That order of choices is essential to the result.
+
+Counterexample~\ref{cex:bridge-factor} concerns the quartic remainder
+in the original SI derivation. For every $C,r>0$, some $0<t\le r$ gives
+a log-odds error $3t^2/2>Ct^4$ at unit temperature. Shrinking the chart
+cannot repair that expansion. The quadratic discrepancy is nevertheless
+consistent with the original article's $O(\eps^2)$ probability estimate.
+Measuring the exponent alone cannot distinguish the two coefficients.
+
+Version 2 gives an explicit coefficient $5/(2\tau_0)$ for the maximum
+entrywise change at common temperature. It also identifies the
+intervention that removes the leading discrepancy. On equal supports,
+for values of norm at most $M$, the following estimates apply to
+the \emph{entire read} (SI S4).
+\[
+\begin{array}{ll}
+ T=\tau\geq\tau_0>0 &
+ \|y^G-y^E\|\leq 5M\eps^2/\tau_0,\\[2pt]
+ T=4\tau,\ \text{key norms compensated} &
+ \|\widetilde y^G-y^E\|\leq 8M\eps^4/\tau .
+\end{array}
+\]
+Here $\widetilde y^G$ uses the corrected scores of
+Theorem~\ref{thm:calibrated}. Adding coordinatewise errors would have
+introduced a factor counting keys. Bounding the total absolute change
+of the probability law avoids that factor. This matters when the
+support grows as the chart shrinks. The same control then applies to
+a larger set of keys without changing the temperature floor. For a
+change of support one must still account for omitted probability mass.
+
+The two estimates answer different parts of the original question.
+The first establishes convergence. The second identifies the scale at
+which the dot product reproduces preferences among keys through quadratic order.
+After calibration, the remaining variation in log odds measures the
+geometric defect relative to a reference key. Section A.5 uses that
+observable to compare representations.
+
+\subsection*{A.2 \quad The nearest lift determines the alignment flow}
+The first S10 proof differentiates $2\arccos^2\langle\mu,r\rangle$
+on the sphere with a specified representative $r$. The resulting
+gradient $-4\Log_\mu r$ determines a direction toward that lift.
+An attention head, however, assigns identical scores to $r$ and $-r$.
+If $\inner\mu r=-1/2$, the two spherical distances are $2\pi/3$ and
+$\pi/3$. Following the first direction would take the long way to a
+rotation that has a closer representative.
+
+S10 now selects the nearer lift on either open hemisphere. Within it
+the first gradient calculation applies unchanged to that representative.
+S11 constructs the corresponding trajectory, verifies that it remains
+in the hemisphere and gives its decay law $\theta(t)=\theta(0)e^{-4t}$.
+This connects the invariant score used in the forward computation with
+the direction selected by the differential equation. At the equator the
+score still exists, while a unique minimizing direction need not.
+The distinction between existence of a score and differentiability
+of a choice of representative is indispensable in interpreting a
+gradient on rotations.
+
+\clearpage
+\subsection*{A.3 \quad From a logarithm of one product to a uniform law of composition}
+The first Lean development used the quaternion commutator $uv-vu$,
+even where the printed argument used an unscaled cross product.
+The basis witness in SI Section~3 determines the conversion
+$[u,v]=2u\times v$. The coefficient of the second-order term in a
+two-step logarithm is consequently one cross product. The separate
+question is whether the remaining terms admit one bound for an
+entire family of paths.
+
+Two features of the original \texttt{Gradients/Statements.lean} matter here. In
+\texttt{LemmaS12Statement}, all three imaginary coordinates of each
+increment were set equal to its real part, which was also required to
+vanish. The proof correctly reduced this case to the identity product.
+It could say nothing about two nonzero increments in distinct planes.
+The subsequent \texttt{TheoremS13} in \texttt{Gradients/Proofs.lean} did allow general pure increments.
+It established existence of a logarithm and a residual for each product.
+For $L\eps>0$ the proof could then choose the constant
+$(\|R_L\|+1)/(L\eps)^3$ after evaluating the residual $R_L$.
+This certifies a finite bound on that product but gives no rate along
+a sequence of shrinking paths.
+
+In SI Proposition~3, a chart radius $\rho$ and a constant $K_*$ are
+fixed \emph{before} choosing the increments, depth and step bound.
+For every pure sequence with $D=L\eps\le\rho$, the proposition bounds the error of simple addition by $19D^2$ and the
+error after the ordered bracket correction by $K_*D^3$.
+Consequently the corrected error divided by $D^2$ vanishes uniformly
+as $D$ tends to zero. Two paths with opposite second-order terms can
+now be distinguished at the scale of those terms. This is the content
+that a separate finite constant for each path could not supply.
+
+To see the difference, take the two orders of $ti,tj$ from the main
+text. Here $D=2t$. The second-order predictions for the $k$ component
+are separated by $2t^2$, and the two remainder bounds together cost
+at most $16K_*t^3$. For $0<t<1/(8K_*)$ inside the chart, the two
+intervals are disjoint. The certification uses the same $K_*$ for
+both paths and all smaller steps. This is a sufficient separation
+criterion, with no assertion of optimality for the chart radius.
+
+\subsection*{A.4 \quad The sharp propagation law recovers the original Lean bound}
+The original Lean theorem for stacks allowed a fresh error at every
+layer. With equal initial states, a common error allowance $b$ and
+all $\ell_j\geq1$, it gave $Lb\prod_j\ell_j$. Each suffix product
+in Theorem~\ref{thm:stack} is at most the full product under
+that hypothesis, so summing the $L$ contributions recovers the first
+estimate. The translations of Counterexample~\ref{cex:bridge-stack}
+attain it when every gain is one. They refute the printed product
+\emph{without} the depth factor.
+
+The improvement is most visible when layers contract. For a common
+gain $0\leq a<1$, SI Proposition~4 gives the sharp allowance
+$b(1-a^L)/(1-a)$, bounded by $b/(1-a)$ at every depth. For gain two
+the same expression becomes $b(2^L-1)$. Both cases have bounded
+individual gains. Only the first forgets an early perturbation.
+Equality of the attention rows along a shared trajectory is stronger
+still. It removes the source of the discrepancy before amplification
+can occur (Theorem~\ref{thm:exact-stack}).
+
+The distinction also matters for S14. In the original Lean statement,
+the coefficient multiplying $L\eps^2$ can depend on the chosen stack.
+To compare a family of increasing depths, one must choose a single
+coefficient for the family. SI Counterexample~4 shows why a common
+upper bound on the individual gains is insufficient. SI Proposition~4
+gives the necessary and sufficient condition for the scalar recurrence.
+With equal initial states and local allowances $b_i=H_i\eps^2$,
+use the SI convention of numbering layers from one. For $\eps>0$,
+a common coefficient $\Lambda$ in $\Delta_L\leq\Lambda L\eps^2$
+works for every admissible trajectory precisely when
+\[
+  \frac{1}{L}\sum_{i=1}^{L} H_i\prod_{j=i+1}^{L}\ell_j
+  \leq \Lambda \qquad\text{for every stack in the family }(L\geq1).
+\]
+Indeed, division of the sharp bound in SI Proposition~4 by $L\eps^2$
+gives the left side, and equality in the recurrence attains it.
+In particular, the original linear scaling follows
+for fixed stochastic mixing of values with uniformly bounded $H_i$,
+since each downstream gain is then at most one (SI S6).
+This criterion describes the worst case permitted by the allowances.
+An individual network may admit a tighter estimate.
+
+\paragraph{Scope of the four counterexamples.}
+The first two SI witnesses test formulas in the original coordinates.
+The quaternion basis fixes the bracket scale. A pair of keys on one
+axis fixes the quadratic coefficient of the log odds. Both witnesses
+use inputs admitted by the printed formulas. The other two witnesses
+test deductions from Lipschitz bounds. Translations isolate repeated
+injection, while expanding maps isolate amplification. These examples
+show exactly where the propagation argument needs more information.
+They make no claim that a trained attention head realizes either
+affine example. All four witnesses are compatible with the original
+Lean propositions under their stated hypotheses.
+
+\clearpage
+\subsection*{A.5 \quad The geometric limit and the cost of exact representation}
+The first edition explicitly deferred performance studies, yet its
+language of architectures and learning left room for two readings.
+One concerns the representations a network acquires through training.
+The other concerns the transformations available to it once those
+representations are fixed. The geometric discovery of Version~1 belongs
+to the second question. Version~2 makes that question the organizing
+principle of the theory. It admits a comparison on every value field,
+including fields that a particular training run may never produce.
+
+\paragraph{One configuration, two questions.}
+Take the axial example of Figure~\ref{fig:conceptual-bridge} with
+query $t e_1$, keys $t e_1,-t e_1$ and $0<t\leq\pi/4$. Fix the
+dot-product temperature $\tau>0$. The first key coincides with the
+query, and the second lies at rotation distance $4t$. The two log
+odds in favor of the first key are therefore
+\[
+  \log\frac{P^E_1}{P^E_2}=\frac{2t^2}{\tau},
+  \qquad
+  \log\frac{P^G_1}{P^G_2}=\frac{8t^2}{T}.
+\]
+At $T=\tau$ the difference $6t^2/\tau$ tends to zero.
+This is the regime of the original bridge. Yet at every positive
+$t$ in this interval the two rows give different answers on the
+value field $(1,0)$. With the second key as reference, the matrix
+of changes in log odds has one row $(6t^2/\tau,0)$ and rank one.
+Theorem~\ref{thm:minimum-width} therefore requires exactly one extra
+coordinate at fixed base scores, however close the two rows become.
+
+At $T=4\tau$ the same matrix vanishes. The heads agree on every value
+field throughout the interval, and both prefer the first key.
+Theorem~\ref{thm:exact-axis} explains why this equality persists away
+from the origin. The common axis eliminates the geometric defect and
+the equal key norms remove the bias. This comparison separates the
+size of an approximation error from the dimension required to remove
+it. The former can tend continuously to zero while the latter remains
+one until exact equality is reached.
+
+\paragraph{The scope of the extension.}
+For a family of queries sharing a finite key set, the same reasoning
+replaces the single difference above by a space of log-odds changes.
+Its dimension gives both a lower bound on the added width and a
+construction attaining it. The construction may use the entire key
+set. It does not prescribe how a trained model should compute those
+features on new inputs. The geometric origin of standard attention
+thus serves two purposes in the revised theory. It explains the local
+form of a familiar machine-learning operator and supplies the reference
+against which the expressive contribution of geometry can be measured.
+
+\section*{Appendix B. Revision ledger}\label{app:revisions}
+\addcontentsline{toc}{section}{Appendix B. Revision ledger}
+\paragraph{Version 1 \quad Original version date: February 6, 2026.}
+\emph{Standard Attention as a Small-Angle Limit of Riemannian Geometric Algebra Transformers}
+was posted on \href{https://doi.org/10.21203/rs.3.rs-8811263/v1}{Research Square}
+on February 11, 2026. This preprint introduced the Riemannian Geometric
+Algebra Transformer and identified the small-angle origin of dot-product
+attention in rotation geometry. The
+% Archived sources: old_revisions/rgat/2026-02-06/rgat_v1.tex
+% and old_revisions/si_rgat/2026-02-06/si_rgat_v1.tex.
+\href{https://doi.org/10.5281/zenodo.18511210}{article and supplement}
+developed the rotor kernel, its tangent approximation and the role of
+order in composition. The numerical sweeps examined the local error
+and its accumulation. Appendix A records the scope of the accompanying
+Lean proofs.
+
+\paragraph{Version 2 \quad December 19, 2026.}\label{rev:bridge-factor}
+The small-angle bridge remains a central result
+(Theorem~\ref{thm:bridge}). Counterexample~\ref{cex:bridge-factor}
+identifies the coefficient lost in its original SI derivation.
+Theorem~\ref{thm:calibrated} shows how matching angular scale and
+compensating for key norms improve the order of approximation.
+SI S10--S13 specify the nearer lift, the bracket convention and
+uniform bounds for ordered products. We corrected a LaTeX error
+that printed command names in Version~1's time-ordered exponential.
+
+The revision also establishes results beyond the original approximation
+problem. Theorems~\ref{thm:exact-row}--\ref{thm:minimum-width}
+characterize exact transfer at finite angles and its minimum added width.
+\label{rev:bridge-stack}Counterexample~\ref{cex:bridge-stack} and
+SI Counterexample~4 distinguish repeated injection from amplification.
+Theorem~\ref{thm:stack} and SI Proposition~4 give the corresponding
+propagation law and its sharpness criterion.
+
+Figure~\ref{fig:conceptual-bridge} now shows exact transfer.
+Figure~\ref{fig:empirical-validation} and SI Figure S1 retain the
+original plots. Revised captions distinguish local errors from final
+states. The SI expands the article's proof sketches and gives all four
+witnesses. The real-arithmetic proofs establish no claims about
+learning speed or generalization.
+
+\clearpage
+\begin{thebibliography}{99}
+\raggedright\setlength{\itemsep}{.38em}
 
 \bibitem{vaswani2017attention}
 Vaswani, A. \emph{et al.} Attention is all you need. \emph{Advances in Neural Information Processing Systems} \textbf{30}, 5998--6008 (2017).
@@ -605,7 +1292,47 @@ Casas, F. and Murua, A. An efficient algorithm for computing the Baker--Campbell
 Berline, N., Getzler, E. and Vergne, M. \emph{Heat Kernels and Dirac Operators} (Springer, 1992).
 
 \bibitem{joseph2026rgatsoftware}
-Joseph, Z. N. RGAT: Riemannian Geometric-Algebra Transformers (Paper) (v0.1.2). \emph{Zenodo} https://doi.org/10.5281/zenodo.18511210 (2026).
+Joseph, Z. N. \emph{RGAT: Riemannian Geometric-Algebra Transformers}.
+Lean proofs and Python experiments, v0.1.2. Zenodo (2026).
+\href{https://doi.org/10.5281/zenodo.18511210}{doi:10.5281/zenodo.18511210}.
+\bibitem{si}
+Joseph, Z. N. \emph{Supplementary Information for Standard Attention as a Small-Angle Limit of Rotation-Based Transformers}. Version 2.0, S1--S14 and Appendix A (2026).
+
+\bibitem{lounesto}
+Lounesto, P. \emph{Clifford Algebras and Spinors}. 2nd edn, Ch.~5,
+Quaternions (Cambridge University Press, 2001).
+\href{https://doi.org/10.1017/CBO9780511526022}{doi:10.1017/CBO9780511526022}.
+
+\bibitem{doran}
+Doran, C. and Lasenby, A. \emph{Geometric Algebra for Physicists}
+(Cambridge University Press, 2003).
+\href{https://doi.org/10.1017/CBO9780511807497}{doi:10.1017/CBO9780511807497}.
+
+\bibitem{huynh}
+Huynh, D. Q. Metrics for 3D rotations: comparison and analysis.
+\emph{Journal of Mathematical Imaging and Vision} \textbf{35}, 155--164 (2009).
+\href{https://doi.org/10.1007/s10851-009-0161-2}{doi:10.1007/s10851-009-0161-2}.
+
+\bibitem{pennec}
+Pennec, X. Curvature effects on the empirical mean in Riemannian and affine manifolds:
+a non-asymptotic high concentration expansion in the small-sample regime.
+\href{https://arxiv.org/abs/1906.07418}{arXiv:1906.07418}, Eq.~(9) (2019).
+
+\bibitem{lean4}
+de Moura, L. and Ullrich, S. The Lean 4 theorem prover and programming language.
+\emph{Automated Deduction -- CADE 28}, 625--635 (2021).
+\href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}.
+
+\bibitem{mathlib}
+The mathlib Community. The Lean mathematical library.
+\emph{Certified Programs and Proofs} (2020).
+\href{https://doi.org/10.1145/3372885.3373824}{doi:10.1145/3372885.3373824}.
+
+\bibitem{rgatrevised}
+Joseph, Z. N. \emph{RGAT: Riemannian Geometric-Algebra Transformers}.
+Revised Lean proofs, counterexamples and figure code, v0.2.0.
+Zenodo (2026), all versions.
+\href{https://doi.org/10.5281/zenodo.18475945}{doi:10.5281/zenodo.18475945}.
 \end{thebibliography}
 
 \end{document}

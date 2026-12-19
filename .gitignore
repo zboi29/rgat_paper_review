@@ -32,3 +32,9 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+/revision2/.lake/
+/results/
+!docs/tex/figures/rgat/figure_1_conceptual_bridge.pdf
+!docs/tex/figures/rgat/figure_3_empirical_validation.pdf
+!docs/tex/figures/si_rgat/figure_2_bridge_theorem.pdf

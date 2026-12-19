@@ -1,51 +1,41 @@
-# AGENTS.md — RGAT Paper Proofs
+# RGAT paper proofs
 
-## Project Summary
-This repo contains the code and verification artifacts for the **Riemannian Geometric-Algebra Transformer (RGAT)** paper. It formalizes that standard Transformer attention is a flat-geometry limit of a curved diffusion operator on the rotor manifold \(\Spin(3)\), and includes Lean 4 proofs plus Python validation/plotting.
+## Scope
 
-## Source of Truth
-- The LaTeX files in `docs/tex/` are the ground truth for formulas and definitions.
-- When implementing or verifying code, cite the specific Equation or Theorem number from `docs/tex/si_rgat_paper.tex`.
+Use **Riemannian Geometric Algebra Transformer (RGAT)** for the theory
+introduced in the paper. “Rotation-based” describes the geometry in the
+title. The central question is how standard attention arises from an
+operator on rotations and when the two normalized rows agree exactly.
 
-## Key Theorems (Lean 4)
-- **Lemma S1 (Sign Invariance):** `RgatPaperProofs.Geometry.Basic` (`sign_invariance`).
-- **Lemma S2 (Small-angle expansion):** `RgatPaperProofs.Geometry.SmallAngle` (`LemmaS2`).
-- **Theorem S4 (Bridge Theorem):**
-  - Head-level: `RgatPaperProofs.Attention.Logits` (`bridge_theorem_head`).
-  - Stack-level clause (explicit product of Lipschitz constants; assumes `Lip ≥ 1`): `RgatPaperProofs.Gradients.Proofs` (`BridgeTheoremStack`).
-- **Theorem S13 (Depth Accumulation):** `RgatPaperProofs.Gradients.Proofs` (`TheoremS13`).
+## Preserve both editions
 
-## Repository Layout
-### Formal Verification (Lean 4)
-- Root: `RgatPaperProofs/`
-- Key files:
-  - `RgatPaperProofs/Geometry/Basic.lean` — \(\Spin(3)\) rotors + geodesic distance (SI definitions).
-  - `RgatPaperProofs/Geometry/SmallAngle.lean` — Lemma S2 small-angle expansion.
-  - `RgatPaperProofs/Attention/Logits.lean` — logits + S4 head-level bridge.
-  - `RgatPaperProofs/Gradients/Proofs.lean` — S3, S10–S14 proofs and stack-level bridge clause.
+- The [revised manuscript](docs/tex/rgat_paper.tex) and
+  [SI](docs/tex/si_rgat_paper.tex) correspond to
+  [revision2/](revision2/README.md), Lean 4.28.0. Cite a manuscript label
+  and the matching declaration in [RGAT.lean](revision2/RGAT.lean).
+  Keep helper proofs with their mathematical dependencies. Retain each
+  counterexample alongside the corrected result.
+- The [archived manuscript](docs/tex/old_revisions/rgat/2026-02-06/rgat_v1.tex),
+  [original SI](docs/tex/old_revisions/si_rgat/2026-02-06/si_rgat_v1.tex) and
+  root Lean 4.24.0 project preserve the first edition. Cite its equation or
+  theorem number and check the [historical declaration](docs/si_lean_guide.md).
+  Preserve these sources, the original numerical generator and its two panels.
+- When comparing editions, distinguish the printed argument, the statement
+  proved and the new claim. Check generator units, choice of lift, order of
+  quantifiers and dependence on depth. Keep release numbers separate from
+  manuscript versions and Lake package versions.
 
-### Validation & Visualization (Python)
-- Root: `validation/`
-- Key directories:
-  - `validation/symbolic/` — SymPy scripts for specific lemmas (e.g., `validation_s1_sign_invariance.py` for Lemma S1).
-  - `validation/plotting/` — scripts to reproduce Figure 1 (Conceptual Bridge) and Figure 2 (Empirical Validation).
+## Verify changes
 
-## Environment Setup
-### Python
-- Create venv: `python3 -m venv .venv`
-- Activate: `source .venv/bin/activate`
-- Install deps: `pip install -r requirements.txt`
-- Always activate `.venv` before running scripts in `validation/` or `scripts/`.
-
-### Lean 4
-- Build proofs: `lake build` (run from repo root).
-- Edit: open `RgatPaperProofs/` in VS Code with the Lean 4 extension.
-
-## Development Guidelines
-- Always refer to the architecture as **Riemannian Geometric-Algebra Transformer (RGAT)**.
-- Never use “Relational Graph Attention Networks” (deprecated terminology).
-
-## Suggested Verification Workflow
-1. Check math in `docs/tex/si_rgat_paper.tex`.
-2. Run the corresponding script in `validation/symbolic/`.
-3. Build the Lean project with `lake build`.
+1. Follow the [review path](docs/review_path.md) and the
+   [module map](docs/structure/file_summaries.md). Compare hypotheses with
+   the paper before relying on a proof.
+2. Use the [local Python environment](README.md#python-setup) for validation
+   scripts. Follow the [figure guide](validation/README.md). Preserve the
+   distinction between illustrative sweeps, symbolic checks and formal proofs.
+3. Build from the directory containing the relevant Lake project. Run
+   `lake build` from the root for the first edition and
+   `(cd revision2 && lake build)` for v2. Open that same project directory
+   when using the Lean extension. Record which checks actually ran.
+4. After a manuscript change rebuild both articles from the supplied assets
+   using the [TeX instructions](README.md). Check references and figure labels.

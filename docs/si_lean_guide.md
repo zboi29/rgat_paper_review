@@ -1,67 +1,43 @@
-# SI ↔ Lean Verification Guide
+# Supplementary Information and Lean
 
-This guide is written for editors, peer reviewers, and contributors who want a clear map from the
-Supplementary Information (SI) statements to the Lean verification artifacts.
+## Revised manuscript
 
-## What is formally verified?
+The [v2 declaration index](../revision2/RGAT.lean) groups results by their
+LaTeX labels in the [article](tex/rgat_paper.tex) and [SI](tex/si_rgat_paper.tex).
+Search for `-- supplement:` to locate S1–S14 and the four additional
+propositions. The [comparison](../revision2/README.md) relates the witnesses
+to the first edition and explains which hypotheses changed.
 
-The Lean package mechanizes the SI statements **S1–S14**, including:
-- Head‑level Bridge Theorem (S4, in `Attention/Logits.lean`).
-- Stack‑level Bridge Theorem clause (in `Gradients/Statements.lean` and proved in `Gradients/Proofs.lean`).
-- Small‑angle/geometry lemmas, exp/log bounds, and gradient/curvature claims.
+## First-edition formal statements
 
-The Lean proofs are independent of the LaTeX derivations (they can deviate in proof technique), but the
-**statements are aligned to the SI**. Where the SI introduces constants (e.g., error prefactors), the Lean
-statements make those constants explicit.
+Read the [original SI](tex/old_revisions/si_rgat/2026-02-06/si_rgat_v1.tex)
+alongside the declarations below. Names are stable search anchors within
+the linked modules. The root project uses Lean 4.24.0.
 
-## Mapping SI statements to Lean files
+| SI | Statement | Proof | Scope |
+| --- | --- | --- | --- |
+| S1 | [Basic] | `sign_invariance` | Rotor representatives |
+| S2 | [SmallAngle] · `LemmaS2Statement` | `LemmaS2` in [SmallAngle] | Small-angle expansion |
+| S3 | [Statements] · `LemmaS3Statement` | `LemmaS3` in [Proofs] | Maximum-norm softmax estimate |
+| S4 head | [Logits] · `BridgeTheoremHeadStatement` | `bridge_theorem_head` in [Logits] | Order-two bound with positive temperature floor |
+| S4 stack | [Statements] · `BridgeTheoremStackStatement` | `BridgeTheoremStack` in [Proofs] | Depth times the product of gains, each at least one |
+| S5 | [Logits] · `TheoremS5Statement` | `TheoremS5` in [Proofs] | Markov averaging |
+| S6 | [Logits] · `CorollaryS6Statement` | `CorollaryS6` in [Proofs] | Nonexpansion |
+| S7 | [Logits] · `LemmaS7Statement` | `LemmaS7` in [Proofs] | Truncation identity |
+| S8 | [Logits] · `CorollaryS8Statement` | `CorollaryS8` in [Proofs] | Truncation bound |
+| S9 | [Transformers] · `TheoremS9Statement` | `TheoremS9` in [Proofs] | Common left multiplication and linear value transformation |
+| S10 | [Statements] · `TheoremS10Statement` | `TheoremS10` in [Proofs] | Gradient for a selected representative |
+| S11 | [Proofs] · `CorollaryS11Statement` | `CorollaryS11` in [Proofs] | Negative gradient direction |
+| S12 | [Statements] · `LemmaS12Statement` | `LemmaS12` in [Proofs] | Joint premises force zero increments |
+| S13 | [Statements] · `TheoremS13Statement` | `TheoremS13` in [Proofs] | Residual constant chosen after the product |
+| S14 | [Statements] · `CorollaryS14Statement` | `CorollaryS14` in [Proofs] | Stack and generator estimates for the given depth |
 
-| SI Statement | Lean file(s) | Notes |
-| --- | --- | --- |
-| S1 (Sign invariance) | `RgatPaperProofs/Geometry/Basic.lean:39` | `sign_invariance` lemma. |
-| S2 (Small-angle expansion) | `RgatPaperProofs/Geometry/SmallAngle.lean:177` (statement), `:182` (proof) | Includes explicit ε0 parameter. |
-| S3 (Softmax stability) | `RgatPaperProofs/Gradients/Statements.lean:155` (statement), `RgatPaperProofs/Gradients/Proofs.lean:32` (proof) | Mean‑value/regularity machinery. |
-| S4 (Bridge Theorem, head) | `RgatPaperProofs/Attention/Logits.lean:74` (statement block) | Softmax/logits + geometric → Euclidean limit. |
-| S4 (Bridge Theorem, stack) | `RgatPaperProofs/Gradients/Statements.lean:110` (statement), `RgatPaperProofs/Gradients/Proofs.lean:113` (proof) | Explicit product constant; assumes Lip ≥ 1. |
-| S5–S8 | `RgatPaperProofs/Gradients/Proofs.lean:257`, `:285`, `:274`, `:307` | Theorem S5, Corollary S6, Lemma S7, Corollary S8. |
-| S9 (Gauge equivariance) | `RgatPaperProofs/Transformers/Statements.lean:33` (statement), `RgatPaperProofs/Gradients/Proofs.lean:364` (proof) | Statement + proof. |
-| S10–S12 | `RgatPaperProofs/Gradients/Statements.lean:60`, `:71` and `RgatPaperProofs/Gradients/Proofs.lean:448`, `:500` | Gradient/BCH machinery. |
-| S13 (Depth accumulation) | `RgatPaperProofs/Gradients/Statements.lean:87` (statement), `RgatPaperProofs/Gradients/Proofs.lean:673` (proof) | Explicit remainder bound. |
-| S14 (Corollary) | `RgatPaperProofs/Gradients/Statements.lean:131` (statement), `RgatPaperProofs/Gradients/Proofs.lean:731` (proof) | Stack‑level approximation + curvature clause. |
+[Basic]: ../RgatPaperProofs/Geometry/Basic.lean
+[SmallAngle]: ../RgatPaperProofs/Geometry/SmallAngle.lean
+[Logits]: ../RgatPaperProofs/Attention/Logits.lean
+[Statements]: ../RgatPaperProofs/Gradients/Statements.lean
+[Proofs]: ../RgatPaperProofs/Gradients/Proofs.lean
+[Transformers]: ../RgatPaperProofs/Transformers/Statements.lean
 
-## How to navigate the Lean package
-
-Start with the umbrellas:
-
-- `RgatPaperProofs/Geometry.lean`
-- `RgatPaperProofs/Attention.lean`
-- `RgatPaperProofs/Transformers.lean`
-- `RgatPaperProofs/Gradients.lean`
-
-Then drill down:
-
-- Geometry and small‑angle lemmas: `RgatPaperProofs/Geometry/*`
-- Softmax/logits and head‑level Bridge Theorem: `RgatPaperProofs/Attention/*`
-- Stack‑level bound + gradient statements: `RgatPaperProofs/Gradients/*`
-
-For a structural overview, see:
-- `docs/structure/dependency_graph.md`
-- `docs/structure/file_summaries.md`
-
-## Reproducing formal checks
-
-From the repo root:
-
-```bash
-lake build
-```
-
-This builds all Lean targets and replays every statement proof.
-
-## Reviewer audit checklist (5 steps)
-
-1. **Confirm SI mapping.** Use the SI ↔ Lean table above to locate the statement you care about.
-2. **Inspect the statement.** Open the referenced `Statements.lean` file and verify the Lean statement matches the SI wording (constants and hypotheses explicit).
-3. **Inspect the proof.** Jump to the corresponding proof in `Proofs.lean` (or the module listed) and skim the structure; comments call out nontrivial steps.
-4. **Run the checker.** Execute `lake build` to replay all proofs with the pinned toolchain.
-5. **Cross‑reference equations.** When in doubt, compare against the exact equation or theorem number in `docs/tex/si_rgat_paper.tex`.
+See the [review path](review_path.md) for build instructions and the
+[module map](structure/file_summaries.md) for dependencies.

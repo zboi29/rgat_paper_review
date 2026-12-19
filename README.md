@@ -1,111 +1,87 @@
-# RGAT: Riemannian Geometric-Algebra Transformers
+# Riemannian Geometric Algebra Transformer (RGAT)
 
 [![DOI](https://zenodo.org/badge/1145602390.svg)](https://doi.org/10.5281/zenodo.18475945)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![Lean](https://img.shields.io/badge/Lean-4.24.0-5e6ad2.svg)](lean-toolchain)
+[![Lean v2](https://img.shields.io/badge/Edition%202%20Lean-4.28.0-5e6ad2.svg)](revision2/lean-toolchain)
+[![Lean v1](https://img.shields.io/badge/Edition%201%20Lean-4.24.0-5e6ad2.svg)](lean-toolchain)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](requirements.txt)
-[![Tests](https://github.com/zboi29/rgat_nature_paper/actions/workflows/lean_action_ci.yml/badge.svg?branch=master&event=push)](https://github.com/zboi29/rgat_nature_paper/actions/workflows/lean_action_ci.yml?query=branch%3Amaster+event%3Apush)
+[![Tests](https://github.com/zboi29/rgat_paper_review/actions/workflows/lean_action_ci.yml/badge.svg?branch=master&event=push)](https://github.com/zboi29/rgat_paper_review/actions/workflows/lean_action_ci.yml?query=branch%3Amaster+event%3Apush)
 
-This repository contains the official code and formal verification artifacts for the paper **"Standard Attention as a Small-Angle Limit of Riemannian Geometric Algebra Transformers"** (`docs/tex/rgat_paper.tex`).
+[Standard Attention as a Small-Angle Limit of Rotation-Based Transformers](docs/tex/rgat_paper.tex)
+and the [supplement](docs/tex/si_rgat_paper.tex) introduce the **Riemannian
+Geometric Algebra Transformer (RGAT)** as a Riemannian operator theory for machine
+learning. The paper derives standard attention as a small-angle limit and
+characterizes when a dot-product row reproduces the geometric law exactly at
+finite angles. It also studies how approximation errors and ordered rotations
+accumulate through depth. Cite the [Zenodo v0.1.2 release](https://doi.org/10.5281/zenodo.18511210)
+for the first-edition proof project and numerical experiments.
+Release **v0.2.0** includes the revised proofs, counterexamples and figure code. The [Zenodo series DOI](https://doi.org/10.5281/zenodo.18475945)
+identifies the software across releases.
 
-## Overview
+Download the [article PDF](https://github.com/zboi29/rgat_paper_review/releases/download/v0.2.0/rgat_paper.pdf)
+and [supplementary PDF](https://github.com/zboi29/rgat_paper_review/releases/download/v0.2.0/si_rgat_paper.pdf)
+from the tagged release. CI checks the two proof projects on separate runners.
 
-This project presents a rigorous geometric interpretation of the Transformer architecture, linking **Spin(3)** geometry (rotors, quaternions), geodesic distances, and heat-kernel attention to Euclidean Gaussian kernels (the "Bridge Theorem").
+## Review the two editions
 
-The codebase adopts a hybrid approach:
-*   **Formal Verification (Lean 4)**: Mathematical proofs of the core theorems, ensuring logical soundness.
-*   **Symbolic Validation (Python)**: Symbolic checks and numeric experiments to validate the theoretical results and generate publication figures.
+| Edition | Lean project | Scope |
+| --- | --- | --- |
+| [First preprint](https://doi.org/10.21203/rs.3.rs-8811263/v1) | [Repository root](RgatPaperProofs.lean), 4.24.0 | Historical S1–S14 formal statements and original proofs |
+| [Revised manuscript](docs/tex/rgat_paper.tex) | [revision2](revision2/README.md), 4.28.0 | Exact finite-angle transfer, sharp stability, uniform quaternion estimates, four counterexamples and their replacements |
 
-Formal verification, via Lean, now covers SI statements **S1–S14**, including the head‑level and stack‑level clauses of the Bridge Theorem.
+Read Appendix A of the revised article alongside the [proof comparison](revision2/README.md).
+The two builds are independent. The original proofs remain available under
+their actual assumptions. The new witnesses distinguish the printed claims
+from the claims already established in Lean.
 
-## SI ↔ Lean Guide (For Editors and Reviewers)
+~~~sh
+(cd revision2 && lake exe cache get && lake build)
+~~~
 
-If you are evaluating the scientific claims, start with:
+For a separate replay of the compiled declarations, see the
+[formal review instructions](revision2/README.md#check-a-claim).
 
-- `docs/si_lean_guide.md` — direct mapping from SI statements to Lean files.
-- `docs/review_path.md` — 5–10 minute verification path (statements → build).
-- [docs/structure/dependency_graph.md](docs/structure/dependency_graph.md) — module dependency overview.
-- [docs/structure/file_summaries.md](docs/structure/file_summaries.md) — per-file scope summaries.
+Build the manuscripts from their asset directory with a current TeX Live installation.
 
-These documents are written to make the proof layout auditable without prior Lean familiarity.
+~~~sh
+(cd docs/tex || exit 1
+for paper in rgat_paper si_rgat_paper; do
+  for pass in 1 2 3; do
+    pdflatex -halt-on-error -interaction=nonstopmode "$paper.tex" || exit 1
+  done
+done)
+~~~
 
-## Key Features
+## Review and reproduction
 
-*   **Hybrid Verification**: Combines the strictness of interactive theorem proving (Lean 4) with the flexibility of symbolic computation (Python/SymPy).
-*   **Bridge Theorem**: Explicitly maps the curved geometric operator to the flat Euclidean limit (head + stack).
-*   **Reproducible Figures**: All figures in the paper can be regenerated from source using the provided scripts.
-*   **Modular Lean layout**: Geometry, attention, gradients, and transformer statements are split into focused modules.
+- [Reviewer’s guide](REVIEWERS.md) and [short review path](docs/review_path.md)
+- [SI statement index](docs/si_lean_guide.md) and [v2 declaration index](revision2/RGAT.lean)
+- [Module dependencies](docs/structure/dependency_graph.md) and [file summaries](docs/structure/file_summaries.md)
+- [Python checks and figure commands](validation/README.md)
 
-## Installation
+### Python setup
 
-### Prerequisites
-*   **Python**: 3.10+
-*   **Lean 4** (optional, for formal verification): See https://lean-lang.org/install/ for installation instructions.
+From the repository root, use Python 3.10 or newer.
 
-### Lean Environment Details
+~~~sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+~~~
 
-*   **Lean toolchain**: `leanprover/lean4:v4.24.0` (see `lean-toolchain`)
-*   **Mathlib**: `v4.24.0` (see `lakefile.toml`)
-*   **Build entrypoint**: `RgatPaperProofs` (see `lakefile.toml`)
+The manuscripts use the three supplied figure PDFs. Rebuilding the articles
+does not require running the simulations.
 
-### Setup
-1.  Clone the repository:
-    ```bash
-    git clone https://github.com/your-username/rgat_nature_paper.git
-    cd rgat_nature_paper
-    ```
+### First-edition proof project
 
-2.  Install Python dependencies:
-    ```bash
-    python3 -m venv .venv
-    source .venv/bin/activate
-    pip install -r requirements.txt
-    ```
+Install [Lean with Elan](https://lean-lang.org/install/) for either edition.
+From the repository root, build the historical project separately.
 
-## Quick Start
-To immediately verify the "Bridge Theorem" visualization (Figure 1):
-
-```bash
-python3 validation/plotting/figure1_conceptual_bridge.py
-```
-
-For more validation details, see [validation/README.md](validation/README.md).
-
-For Figure 2 and Figure 3 (Bridge Theorem scaling + empirical validation), run:
-
-```bash
-python3 validation/plotting/figure2_3_bridge_theorem.py
-```
-
-## Lean Quick Start (Non‑Lean Users)
-
-From the repo root:
-
-```bash
-lake update
+~~~sh
 lake exe cache get
 lake build
-```
-If you are offline or prefer a cold build, you can skip `lake exe cache get` (the build will be slower but correct).
+~~~
 
-## Repository Map (Lean)
-
-```
-RgatPaperProofs/
-  Geometry/      # S1–S2 primitives and small-angle expansions
-  Attention/     # Softmax/logits + S4–S8
-  Transformers/  # S9 statement
-  Gradients/     # S3, S10–S14 statements and proofs
-```
-
-See [docs/structure/dependency_graph.md](docs/structure/dependency_graph.md) and
-[docs/structure/file_summaries.md](docs/structure/file_summaries.md) for a detailed dependency map.
-
-## Reviewer Guide
-
-For editors, peer reviewers, and anyone interested in a deep dive into the scientific claims and their verification, please consult the **[Reviewers Guide](REVIEWERS.md)**.
-
-The guide includes:
-*   Detailed mapping between paper sections and code.
-*   Step-by-step reproduction instructions for all figures.
-*   A walkthrough of the Lean 4 formalization.
+Each project has its own toolchain and mathlib pin. The cache command
+downloads precompiled dependencies and is optional for a source build.
+On a resource-constrained machine, build one edition at a time.
